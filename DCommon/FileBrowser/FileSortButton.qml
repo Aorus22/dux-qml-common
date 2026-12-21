@@ -57,12 +57,12 @@ Row {
         property bool round: false
         property string tooltipText: ""
 
-        readonly property real outerRadius: 7
-        readonly property real startRadius: 7
-        readonly property real endRadius: 7
+        readonly property real outerRadius: Style.macTahoeActive ? 7 : Style.fullRadius(width, height)
+        readonly property real startRadius: Style.macTahoeActive ? 7 : (round || leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
+        readonly property real endRadius: Style.macTahoeActive ? 7 : (round || !leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
 
         height: FileBrowserMetrics.controlSize
-        color: "transparent"
+        color: Style.macTahoeActive ? "transparent" : Style.chipSurface
         border.width: 0
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius

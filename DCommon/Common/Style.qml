@@ -221,21 +221,22 @@ Singleton {
     }
     readonly property real cornerRadius: cornerRadiusM
     // [patch lokal] dfiles macos tahoe
-    readonly property real cornerRadiusXXS: 4
-    readonly property real cornerRadiusXS: 6
-    readonly property real cornerRadiusS: 8
-    readonly property real cornerRadiusM: 10
-    readonly property real cornerRadiusL: 12
-    readonly property real cornerRadiusLIncreased: 14
-    readonly property real cornerRadiusXL: 16
-    readonly property real cornerRadiusXLIncreased: 18
-    readonly property real cornerRadiusXXL: 20
+    readonly property bool macTahoeActive: Boolean(theme?.macTahoeActive ?? false)
+    readonly property real cornerRadiusXXS: macTahoeActive ? 4 : (theme?.cornerRadiusXXS ?? Shape.radius("xxs", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXS: macTahoeActive ? 6 : (theme?.cornerRadiusXS ?? Shape.radius("xs", shapeScale, fixedRadius))
+    readonly property real cornerRadiusS: macTahoeActive ? 8 : (theme?.cornerRadiusS ?? Shape.radius("s", shapeScale, fixedRadius))
+    readonly property real cornerRadiusM: macTahoeActive ? 10 : (theme?.cornerRadiusM ?? Shape.radius("m", shapeScale, fixedRadius))
+    readonly property real cornerRadiusL: macTahoeActive ? 12 : (theme?.cornerRadiusL ?? Shape.radius("l", shapeScale, fixedRadius))
+    readonly property real cornerRadiusLIncreased: macTahoeActive ? 14 : (theme?.cornerRadiusLIncreased ?? Shape.radius("lIncreased", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXL: macTahoeActive ? 16 : (theme?.cornerRadiusXL ?? Shape.radius("xl", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXLIncreased: macTahoeActive ? 18 : (theme?.cornerRadiusXLIncreased ?? Shape.radius("xlIncreased", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXXL: macTahoeActive ? 20 : (theme?.cornerRadiusXXL ?? Shape.radius("xxl", shapeScale, fixedRadius))
     readonly property real cornerRadiusFull: fixedRadius >= 0 ? fixedRadius : (shapeScale > 0 ? (theme?.cornerRadiusFull ?? 9999) : 0)
     readonly property real cornerRadiusSmall: cornerRadiusS
     readonly property real cornerRadiusLarge: cornerRadiusL
     readonly property real windowRadius: theme?.windowRadius ?? cornerRadiusL
-    readonly property bool shapeMorph: false
-    readonly property bool pillControls: false
+    readonly property bool shapeMorph: macTahoeActive ? false : (theme?.shapeMorph ?? true)
+    readonly property bool pillControls: macTahoeActive ? false : (theme?.pillControls ?? true)
 
     function iconRasterSize(size) {
         return Math.max(32, Math.ceil(size / 16) * 16);
@@ -266,17 +267,17 @@ Singleton {
     readonly property real groupedListOuterRadius: theme?.groupedListOuterRadius ?? cornerRadiusL
     readonly property real spacingXXS: theme?.spacingXXS ?? 2
     readonly property real spacingXS: theme?.spacingXS ?? 4
-    readonly property real spacingS: 6
-    readonly property real spacingM: 10
-    readonly property real windowInset: 10
-    readonly property real spacingL: 12
-    readonly property real spacingXL: 18
-    readonly property real fontSizeXSmall: 10
-    readonly property real fontSizeSmall: 11
-    readonly property real fontSizeMedium: 13
-    readonly property real fontSizeLarge: 15
-    readonly property real fontSizeXLarge: 18
-    readonly property real fontSizeXXLarge: 22
+    readonly property real spacingS: macTahoeActive ? 6 : (theme?.spacingS ?? 8)
+    readonly property real spacingM: macTahoeActive ? 10 : (theme?.spacingM ?? 12)
+    readonly property real windowInset: macTahoeActive ? 10 : (theme?.windowInset ?? spacingM)
+    readonly property real spacingL: macTahoeActive ? 12 : (theme?.spacingL ?? 16)
+    readonly property real spacingXL: macTahoeActive ? 18 : (theme?.spacingXL ?? 24)
+    readonly property real fontSizeXSmall: macTahoeActive ? 10 : (theme?.fontSizeXSmall ?? 10)
+    readonly property real fontSizeSmall: macTahoeActive ? 11 : (theme?.fontSizeSmall ?? 12)
+    readonly property real fontSizeMedium: macTahoeActive ? 13 : (theme?.fontSizeMedium ?? 14)
+    readonly property real fontSizeLarge: macTahoeActive ? 15 : (theme?.fontSizeLarge ?? 16)
+    readonly property real fontSizeXLarge: macTahoeActive ? 18 : (theme?.fontSizeXLarge ?? 20)
+    readonly property real fontSizeXXLarge: macTahoeActive ? 22 : (theme?.fontSizeXXLarge ?? 28)
     readonly property real fontSizeDisplay: theme?.fontSizeDisplay ?? 36
     readonly property real fontSizeDisplayLarge: theme?.fontSizeDisplayLarge ?? 57
     readonly property string defaultFontFamily: theme?.defaultFontFamily ?? "Google Sans Flex"
@@ -286,7 +287,7 @@ Singleton {
     readonly property real iconSizeLarge: theme?.iconSizeLarge ?? 32
     readonly property real iconButtonSize: theme?.iconButtonSize ?? 40
     readonly property real minimumTouchTargetSize: theme?.minimumTouchTargetSize ?? 48
-    readonly property real listItemHeight: 34
+    readonly property real listItemHeight: macTahoeActive ? 34 : (theme?.listItemHeight ?? 56)
     readonly property real listItemTwoLineHeight: theme?.listItemTwoLineHeight ?? 72
     readonly property real avatarSize: theme?.avatarSize ?? 36
     readonly property real osdHeight: theme?.osdHeight ?? 60
@@ -322,7 +323,7 @@ Singleton {
     readonly property real sliderStopSize: theme?.sliderStopSize ?? 4
     readonly property real sliderTickSize: theme?.sliderTickSize ?? 3
     readonly property real sliderTrackMinAlpha: theme?.sliderTrackMinAlpha ?? 0.4
-    readonly property real menuItemHeight: 28
+    readonly property real menuItemHeight: macTahoeActive ? 28 : (theme?.menuItemHeight ?? 40)
     readonly property real outlineWidth: theme?.outlineWidth ?? 1
     readonly property real outlineWidthFocused: theme?.outlineWidthFocused ?? 2
     readonly property real dividerWidth: theme?.dividerWidth ?? 1

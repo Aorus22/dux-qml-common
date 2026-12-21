@@ -360,7 +360,7 @@ FocusScope {
         anchors.fill: parent
         visible: !bar.editing && !bar.connecting
         radius: FileBrowserMetrics.pathPillRadius
-        color: "transparent"
+        color: Style.macTahoeActive ? "transparent" : Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar))
 
         Rectangle {
             anchors.fill: parent

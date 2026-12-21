@@ -31,7 +31,7 @@ StyledButton {
     implicitWidth: buttonSize
     implicitHeight: buttonSize
     radius: Style.buttonRadius(width, height, buttonSize, pressed, circular)
-    color: "transparent"
+    color: Style.macTahoeActive ? "transparent" : (enabled || backgroundColor.a === 0 ? backgroundColor : Style.onSurface_10)
     border.width: 0
     border.color: "transparent"
     Accessible.role: Accessible.Button

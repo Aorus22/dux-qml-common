@@ -63,7 +63,7 @@ function fullRadius(width, height, scale, fixed) {
 
 function buttonRadius(width, height, sizeHeight, pressed, round, scale, fixed, morph = true, pill = true) {
     if (!pill)
-        return 7;
+        return radius("l", scale, fixed);
     const morphed = pressed && morph;
     if (!morphed && round)
         return fullRadius(width, height, scale, fixed);

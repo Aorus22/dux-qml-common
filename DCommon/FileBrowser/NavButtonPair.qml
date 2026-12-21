@@ -24,13 +24,13 @@ Row {
         required property bool leading
         property string iconName: ""
         property string tooltipText: ""
-        readonly property real outerRadius: 7
-        readonly property real startRadius: 7
-        readonly property real endRadius: 7
+        readonly property real outerRadius: Style.macTahoeActive ? 7 : Style.fullRadius(FileBrowserMetrics.navPairSegmentWidth, FileBrowserMetrics.controlSize)
+        readonly property real startRadius: Style.macTahoeActive ? 7 : (leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
+        readonly property real endRadius: Style.macTahoeActive ? 7 : (leading ? FileBrowserMetrics.navPairInnerRadius : outerRadius)
 
         width: FileBrowserMetrics.navPairSegmentWidth
         height: FileBrowserMetrics.controlSize
-        color: "transparent"
+        color: Style.macTahoeActive ? "transparent" : (enabled ? Style.chipSurface : Style.onSurface_12)
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius
         topRightRadius: mirrored ? startRadius : endRadius

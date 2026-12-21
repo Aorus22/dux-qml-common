@@ -17,7 +17,7 @@ StyledButton {
     property color backgroundColor: {
         switch (variant) {
         case "tonal":
-            return danger ? Style.errorContainer : (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10));
+            return danger ? Style.errorContainer : (Style.macTahoeActive ? (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10)) : Style.secondaryContainer);
         case "outlined":
         case "text":
             return "transparent";
@@ -60,8 +60,8 @@ StyledButton {
     property real pressProgress: pressed ? 1 : 0
     radius: restRadius + (pressedRadius - restRadius) * pressProgress
     color: enabled || !hasContainer ? backgroundColor : Style.onSurface_10
-    border.width: (variant === "outlined" || variant === "tonal") ? 1 : 0
-    border.color: variant === "tonal" ? (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16)) : (enabled ? Style.outlineVariant : Style.onSurface_12)
+    border.width: Style.macTahoeActive ? ((variant === "outlined" || variant === "tonal") ? 1 : 0) : (variant === "outlined" ? Style.outlineWidth : 0)
+    border.color: (Style.macTahoeActive && variant === "tonal") ? (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16)) : (enabled ? Style.outlineVariant : Style.onSurface_12)
     scale: (enableScaleAnimation && pressed) ? Style.pressScale : 1.0
     Accessible.role: Accessible.Button
     Accessible.name: text || tooltipText || iconName
