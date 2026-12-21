@@ -50,7 +50,7 @@ StyledRect {
     property bool hidePlaceholderOnFocus: true
     property real borderWidth: Style.macTahoeActive ? 1 : (expressive ? Style.layerOutlineWidth : Style.outlineWidth)
     property real focusedBorderWidth: Style.macTahoeActive ? 2 : (expressive ? (Style.focusRingWidth > 0 ? Math.max(Style.outlineWidth, Style.focusRingWidth) : Style.layerOutlineWidth) : Style.outlineWidthFocused)
-    property real cornerRadius: Style.macTahoeActive ? 6 : (expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS)
+    property real cornerRadius: Style.macTahoeActive ? fieldHeight / 2 : (expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS)
     property real controlHeight: expressive ? Style.buttonHeightM : Style.iconButtonSize
     property real fieldHeight: Style.macTahoeActive ? 32 : Style.fieldHeight
     property bool expressive: false

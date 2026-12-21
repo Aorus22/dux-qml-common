@@ -108,7 +108,7 @@ FocusScope {
     }
 
     property int triggerHeight: Style.iconButtonSize
-    property real triggerRadius: Style.cornerRadiusXS
+    property real triggerRadius: Style.macTahoeActive ? triggerHeight / 2 : Style.cornerRadiusXS
     readonly property int menuItemHeight: Style.menuRowHeight
     readonly property int menuPadding: Style.menuPadding
     readonly property real menuItemRadius: Math.max(0, Style.windowRadius - menuPadding)

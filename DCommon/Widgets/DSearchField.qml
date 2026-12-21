@@ -3,7 +3,7 @@ import qs.DCommon.Common
 
 DTextField {
     fieldHeight: Style.fieldHeightLarge
-    cornerRadius: Style.macTahoeActive ? 8 : (Style.pillControls ? Style.fullRadius(width, height) : Style.cornerRadiusL)
+    cornerRadius: Style.macTahoeActive ? fieldHeight / 2 : (Style.pillControls ? Style.fullRadius(width, height) : Style.cornerRadiusL)
     normalBorderColor: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineVariant
     focusedBorderColor: Style.focusRingWidth > 0 ? Style.focusRingColor : normalBorderColor
     borderWidth: Style.outlineWidth
