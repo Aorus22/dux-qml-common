@@ -57,12 +57,13 @@ Row {
         property bool round: false
         property string tooltipText: ""
 
-        readonly property real outerRadius: Style.fullRadius(width, height)
-        readonly property real startRadius: round || leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
-        readonly property real endRadius: round || !leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
+        readonly property real outerRadius: 7
+        readonly property real startRadius: 7
+        readonly property real endRadius: 7
 
         height: FileBrowserMetrics.controlSize
-        color: Style.chipSurface
+        color: "transparent"
+        border.width: 0
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius
         topRightRadius: mirrored ? startRadius : endRadius

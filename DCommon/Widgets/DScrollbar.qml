@@ -140,7 +140,7 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: Style.scrollbarThickness
         radius: Style.fullRadius(width, height)
-        color: scrollbar.pressed ? Style.primary : Style.outline
+        color: scrollbar.pressed ? Style.withAlpha(Style.onSurface, 0.55) : Style.withAlpha(Style.onSurface, 0.28)
     }
 
     background: Item {}

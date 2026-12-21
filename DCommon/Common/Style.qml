@@ -220,21 +220,22 @@ Singleton {
         return theme?.shapeScale ?? Shape.scaleForStrength(radiusStrength);
     }
     readonly property real cornerRadius: cornerRadiusM
-    readonly property real cornerRadiusXXS: theme?.cornerRadiusXXS ?? Shape.radius("xxs", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXS: theme?.cornerRadiusXS ?? Shape.radius("xs", shapeScale, fixedRadius)
-    readonly property real cornerRadiusS: theme?.cornerRadiusS ?? Shape.radius("s", shapeScale, fixedRadius)
-    readonly property real cornerRadiusM: theme?.cornerRadiusM ?? Shape.radius("m", shapeScale, fixedRadius)
-    readonly property real cornerRadiusL: theme?.cornerRadiusL ?? Shape.radius("l", shapeScale, fixedRadius)
-    readonly property real cornerRadiusLIncreased: theme?.cornerRadiusLIncreased ?? Shape.radius("lIncreased", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXL: theme?.cornerRadiusXL ?? Shape.radius("xl", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXLIncreased: theme?.cornerRadiusXLIncreased ?? Shape.radius("xlIncreased", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXXL: theme?.cornerRadiusXXL ?? Shape.radius("xxl", shapeScale, fixedRadius)
+    // [patch lokal] dfiles macos tahoe
+    readonly property real cornerRadiusXXS: 4
+    readonly property real cornerRadiusXS: 6
+    readonly property real cornerRadiusS: 8
+    readonly property real cornerRadiusM: 10
+    readonly property real cornerRadiusL: 12
+    readonly property real cornerRadiusLIncreased: 14
+    readonly property real cornerRadiusXL: 16
+    readonly property real cornerRadiusXLIncreased: 18
+    readonly property real cornerRadiusXXL: 20
     readonly property real cornerRadiusFull: fixedRadius >= 0 ? fixedRadius : (shapeScale > 0 ? (theme?.cornerRadiusFull ?? 9999) : 0)
     readonly property real cornerRadiusSmall: cornerRadiusS
     readonly property real cornerRadiusLarge: cornerRadiusL
     readonly property real windowRadius: theme?.windowRadius ?? cornerRadiusL
-    readonly property bool shapeMorph: theme?.shapeMorph ?? true
-    readonly property bool pillControls: theme?.pillControls ?? true
+    readonly property bool shapeMorph: false
+    readonly property bool pillControls: false
 
     function iconRasterSize(size) {
         return Math.max(32, Math.ceil(size / 16) * 16);
@@ -265,17 +266,17 @@ Singleton {
     readonly property real groupedListOuterRadius: theme?.groupedListOuterRadius ?? cornerRadiusL
     readonly property real spacingXXS: theme?.spacingXXS ?? 2
     readonly property real spacingXS: theme?.spacingXS ?? 4
-    readonly property real spacingS: theme?.spacingS ?? 8
-    readonly property real spacingM: theme?.spacingM ?? 12
-    readonly property real windowInset: theme?.windowInset ?? spacingM
-    readonly property real spacingL: theme?.spacingL ?? 16
-    readonly property real spacingXL: theme?.spacingXL ?? 24
-    readonly property real fontSizeXSmall: theme?.fontSizeXSmall ?? 10
-    readonly property real fontSizeSmall: theme?.fontSizeSmall ?? 12
-    readonly property real fontSizeMedium: theme?.fontSizeMedium ?? 14
-    readonly property real fontSizeLarge: theme?.fontSizeLarge ?? 16
-    readonly property real fontSizeXLarge: theme?.fontSizeXLarge ?? 20
-    readonly property real fontSizeXXLarge: theme?.fontSizeXXLarge ?? 28
+    readonly property real spacingS: 6
+    readonly property real spacingM: 10
+    readonly property real windowInset: 10
+    readonly property real spacingL: 12
+    readonly property real spacingXL: 18
+    readonly property real fontSizeXSmall: 10
+    readonly property real fontSizeSmall: 11
+    readonly property real fontSizeMedium: 13
+    readonly property real fontSizeLarge: 15
+    readonly property real fontSizeXLarge: 18
+    readonly property real fontSizeXXLarge: 22
     readonly property real fontSizeDisplay: theme?.fontSizeDisplay ?? 36
     readonly property real fontSizeDisplayLarge: theme?.fontSizeDisplayLarge ?? 57
     readonly property string defaultFontFamily: theme?.defaultFontFamily ?? "Google Sans Flex"
@@ -285,7 +286,7 @@ Singleton {
     readonly property real iconSizeLarge: theme?.iconSizeLarge ?? 32
     readonly property real iconButtonSize: theme?.iconButtonSize ?? 40
     readonly property real minimumTouchTargetSize: theme?.minimumTouchTargetSize ?? 48
-    readonly property real listItemHeight: theme?.listItemHeight ?? 56
+    readonly property real listItemHeight: 34
     readonly property real listItemTwoLineHeight: theme?.listItemTwoLineHeight ?? 72
     readonly property real avatarSize: theme?.avatarSize ?? 36
     readonly property real osdHeight: theme?.osdHeight ?? 60
@@ -321,7 +322,7 @@ Singleton {
     readonly property real sliderStopSize: theme?.sliderStopSize ?? 4
     readonly property real sliderTickSize: theme?.sliderTickSize ?? 3
     readonly property real sliderTrackMinAlpha: theme?.sliderTrackMinAlpha ?? 0.4
-    readonly property real menuItemHeight: theme?.menuItemHeight ?? 40
+    readonly property real menuItemHeight: 28
     readonly property real outlineWidth: theme?.outlineWidth ?? 1
     readonly property real outlineWidthFocused: theme?.outlineWidthFocused ?? 2
     readonly property real dividerWidth: theme?.dividerWidth ?? 1
@@ -336,10 +337,10 @@ Singleton {
     readonly property real scrimAlpha: theme?.scrimAlpha ?? 0.55
     readonly property color scrimColor: theme?.scrimColor ?? "#000000"
     readonly property color backdropColor: theme?.backdropColor ?? scrimColor
-    readonly property real buttonHeightXXS: theme?.buttonHeightXXS ?? 28
-    readonly property real buttonHeightXS: theme?.buttonHeightXS ?? 32
-    readonly property real buttonHeightS: theme?.buttonHeightS ?? 40
-    readonly property real buttonHeightM: theme?.buttonHeightM ?? 56
+    readonly property real buttonHeightXXS: 22
+    readonly property real buttonHeightXS: 26
+    readonly property real buttonHeightS: 30
+    readonly property real buttonHeightM: 36
     readonly property real buttonMinWidth: theme?.buttonMinWidth ?? 58
     readonly property real pressScale: theme?.pressScale ?? 0.98
     readonly property real iconEnterScale: theme?.iconEnterScale ?? 0.6
@@ -385,14 +386,14 @@ Singleton {
     readonly property real launcherScreenMargin: theme?.launcherScreenMargin ?? 100
 
     readonly property real fieldDefaultWidth: theme?.fieldDefaultWidth ?? 200
-    readonly property real fieldHeight: theme?.fieldHeight ?? Math.round(fontSizeMedium * 3) + densityLevel * spacingXS
-    readonly property real fieldHeightLarge: theme?.fieldHeightLarge ?? 48 + densityLevel * spacingXS
+    readonly property real fieldHeight: 28
+    readonly property real fieldHeightLarge: 32
     readonly property real outlinedFieldLabelLineHeight: theme?.outlinedFieldLabelLineHeight ?? 16
     readonly property real textEditHeight: theme?.textEditHeight ?? Math.round(fontSizeMedium * 8)
     readonly property real tooltipMaxWidth: theme?.tooltipMaxWidth ?? 300
     readonly property int tooltipDelay: theme?.tooltipDelay ?? 400
     readonly property real tooltipEnterScale: theme?.tooltipEnterScale ?? 0.8
-    readonly property real scrollbarThickness: theme?.scrollbarThickness ?? 6
+    readonly property real scrollbarThickness: 5
     readonly property real scrollbarGap: theme?.scrollbarGap ?? spacingXS
     readonly property int scrollbarHideDelay: theme?.scrollbarHideDelay ?? 1200
     readonly property real menuMaxHeight: theme?.menuMaxHeight ?? 400
@@ -521,10 +522,10 @@ Singleton {
             alpha: 0.35
         })
 
-    readonly property real stateLayerHover: theme?.stateLayerHover ?? 0.08
-    readonly property real stateLayerFocus: theme?.stateLayerFocus ?? 0.1
-    readonly property real stateLayerPressed: theme?.stateLayerPressed ?? 0.1
-    readonly property real stateLayerDrag: theme?.stateLayerDrag ?? 0.16
+    readonly property real stateLayerHover: 0.06
+    readonly property real stateLayerFocus: 0.08
+    readonly property real stateLayerPressed: 0.11
+    readonly property real stateLayerDrag: 0.14
 
     // [stiffness, damping] at unit mass; *Spatial and *Effects are Compose ExpressiveMotionTokens with the damping ratio converted
     readonly property var springSpecs: theme?.springSpecs ?? ({
@@ -562,7 +563,7 @@ Singleton {
     }
     readonly property int blurBorderWidth: (settings?.blurBorderEnabled ?? false) ? 1 : 0
 
-    readonly property bool enableRippleEffects: settings?.enableRippleEffects ?? true
+    readonly property bool enableRippleEffects: false
     readonly property bool popoutElevationEnabled: settings?.popoutElevationEnabled ?? true
     readonly property bool scrollbarsEnabled: settings?.scrollbarsEnabled ?? true
     readonly property int textRenderType: settings?.textRenderType ?? Style.TextRenderType.Qt

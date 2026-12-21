@@ -24,13 +24,13 @@ Row {
         required property bool leading
         property string iconName: ""
         property string tooltipText: ""
-        readonly property real outerRadius: Style.fullRadius(FileBrowserMetrics.navPairSegmentWidth, FileBrowserMetrics.controlSize)
-        readonly property real startRadius: leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
-        readonly property real endRadius: leading ? FileBrowserMetrics.navPairInnerRadius : outerRadius
+        readonly property real outerRadius: 7
+        readonly property real startRadius: 7
+        readonly property real endRadius: 7
 
         width: FileBrowserMetrics.navPairSegmentWidth
         height: FileBrowserMetrics.controlSize
-        color: enabled ? Style.chipSurface : Style.onSurface_12
+        color: "transparent"
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius
         topRightRadius: mirrored ? startRadius : endRadius

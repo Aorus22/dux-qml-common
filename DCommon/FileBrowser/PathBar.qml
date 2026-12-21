@@ -360,7 +360,7 @@ FocusScope {
         anchors.fill: parent
         visible: !bar.editing && !bar.connecting
         radius: FileBrowserMetrics.pathPillRadius
-        color: Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar))
+        color: "transparent"
 
         Rectangle {
             anchors.fill: parent
