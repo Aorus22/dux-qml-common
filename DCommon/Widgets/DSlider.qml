@@ -49,8 +49,18 @@ Controls.Control {
     property int decimals: 0
     property bool alwaysShowValue: false
     property string size: "s"
-    readonly property real handleWidth: Style.sliderHandleWidth
-    readonly property real pressedHandleWidth: Style.sliderHandleWidthPressed
+    // [patch lokal] macos tahoe ui mode
+    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
+    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
+    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    readonly property bool macTahoeCapsuleSlider: macTahoeActive && (insetIcon !== "" || size === "l" || size === "xl")
+    readonly property bool macTahoeThick: macTahoeCapsuleSlider
+    readonly property real macTahoeKnobSize: macTahoeCapsuleSlider ? trackHeight : 16
+    readonly property color macTahoeTrackFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.10 : 0.065) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.16 : 0.11)
+    readonly property color macTahoeTrackBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.14 : 0.10) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.22 : 0.16)
+    readonly property color macTahoeActiveFill: macTahoeLight ? Style.primary : Qt.rgba(1, 1, 1, 0.92)
+    readonly property real handleWidth: macTahoeActive ? macTahoeKnobSize : Style.sliderHandleWidth
+    readonly property real pressedHandleWidth: macTahoeActive ? macTahoeKnobSize : Style.sliderHandleWidthPressed
     readonly property bool containsMouse: sliderMouseArea.containsMouse
     readonly property var focusTargets: [startIconLoader.action, insetAction.enabled ? insetAction : null, slider, endIconLoader.action].filter(item => item && item.enabled)
 
@@ -97,6 +107,8 @@ Controls.Control {
         }
     }
     property real trackHeight: {
+        if (macTahoeActive && !macTahoeCapsuleSlider)
+            return 4;
         switch (size) {
         case "s":
             return Style.sliderTrackHeightS;
@@ -111,6 +123,8 @@ Controls.Control {
         }
     }
     property real handleHeight: {
+        if (macTahoeActive && !macTahoeCapsuleSlider)
+            return 22;
         switch (size) {
         case "s":
             return Style.sliderHandleHeightS;
@@ -315,11 +329,11 @@ Controls.Control {
 
             readonly property real travel: Math.max(0, width - slider.handleWidth)
             readonly property real handleLeft: slider.handleWidth / 2 + travel * slider.visualRatio - sliderHandle.width / 2
-            readonly property real gap: Style.sliderHandleGap
-            readonly property real filledStart: slider.mirrored ? sliderHandle.x + sliderHandle.width + gap : 0
-            readonly property real filledEnd: slider.mirrored ? width : sliderHandle.x - gap
-            readonly property real emptyStart: slider.mirrored ? 0 : sliderHandle.x + sliderHandle.width + gap
-            readonly property real emptyEnd: slider.mirrored ? sliderHandle.x - gap : width
+            readonly property real gap: slider.macTahoeActive ? 0 : Style.sliderHandleGap
+            readonly property real filledStart: slider.macTahoeActive ? (slider.mirrored ? (slider.macTahoeThick ? sliderHandle.x : sliderHandle.x + sliderHandle.width / 2) : 0) : (slider.mirrored ? sliderHandle.x + sliderHandle.width + gap : 0)
+            readonly property real filledEnd: slider.macTahoeActive ? (slider.mirrored ? width : (slider.macTahoeThick ? sliderHandle.x + sliderHandle.width : sliderHandle.x + sliderHandle.width / 2)) : (slider.mirrored ? width : sliderHandle.x - gap)
+            readonly property real emptyStart: slider.macTahoeActive ? 0 : (slider.mirrored ? 0 : sliderHandle.x + sliderHandle.width + gap)
+            readonly property real emptyEnd: slider.macTahoeActive ? width : (slider.mirrored ? sliderHandle.x - gap : width)
             readonly property real tickSpacing: slider.tickCount > 1 ? travel / (slider.tickCount - 1) : 0
             readonly property bool ticksVisible: slider.showStops && slider.tickCount > 0 && tickSpacing >= Style.sliderTickSize + Style.sliderHandleGap
             readonly property bool insetIconVisible: slider.insetIcon.length > 0 && ["s", "m", "l", "xl"].indexOf(slider.size) !== -1 && !slider.centerMinimum
@@ -334,18 +348,21 @@ Controls.Control {
             width: parent.width - (slider.startIcon.length > 0 ? startIconLoader.width + Style.spacingM : 0) - (slider.endIcon.length > 0 ? endIconLoader.width + Style.spacingM : 0)
             height: slider.handleHeight
             anchors.verticalCenter: parent.verticalCenter
+            opacity: (slider.macTahoeActive && !slider.enabled) ? 0.42 : 1.0
+            layer.enabled: slider.macTahoeActive && !slider.enabled
 
             StyledRect {
                 id: activeTrack
+                z: slider.macTahoeActive ? 1 : 0
                 x: sliderTrack.filledStart
                 width: Math.max(0, sliderTrack.filledEnd - sliderTrack.filledStart)
                 height: slider.trackHeight
                 anchors.verticalCenter: parent.verticalCenter
-                topLeftRadius: slider.mirrored ? slider.insideCorner : slider.outsideCorner
+                topLeftRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)
                 bottomLeftRadius: topLeftRadius
-                topRightRadius: slider.mirrored ? slider.outsideCorner : slider.insideCorner
+                topRightRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)
                 bottomRightRadius: topRightRadius
-                color: !slider.enabled ? Style.onSurface_38 : slider.trackGradient ? "transparent" : slider.fillColor
+                color: slider.trackGradient ? "transparent" : (slider.macTahoeActive ? slider.macTahoeActiveFill : (!slider.enabled ? Style.onSurface_38 : slider.fillColor))
                 visible: width > 0
 
                 Loader {
@@ -363,11 +380,13 @@ Controls.Control {
                 width: Math.max(0, sliderTrack.emptyEnd - sliderTrack.emptyStart)
                 height: slider.trackHeight
                 anchors.verticalCenter: parent.verticalCenter
-                topLeftRadius: slider.mirrored ? slider.outsideCorner : slider.insideCorner
+                topLeftRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)
                 bottomLeftRadius: topLeftRadius
-                topRightRadius: slider.mirrored ? slider.insideCorner : slider.outsideCorner
+                topRightRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)
                 bottomRightRadius: topRightRadius
-                color: !slider.enabled ? Style.onSurface_12 : slider.trackGradient ? "transparent" : Style.blendAlpha(slider.trackColor, slider.trackAlpha)
+                color: !slider.enabled ? Style.onSurface_12 : slider.trackGradient ? "transparent" : (slider.macTahoeActive ? slider.macTahoeTrackFill : Style.blendAlpha(slider.trackColor, slider.trackAlpha))
+                border.width: slider.macTahoeActive ? 1 : 0
+                border.color: slider.macTahoeActive ? slider.macTahoeTrackBorder : "transparent"
                 visible: width > 0
 
                 Loader {
@@ -409,14 +428,16 @@ Controls.Control {
 
             StyledRect {
                 id: sliderHandle
+                z: slider.macTahoeActive ? 2 : 0
 
                 width: sliderMouseArea.pressed ? slider.pressedHandleWidth : slider.handleWidth
-                height: slider.handleHeight
+                height: slider.macTahoeActive ? width : slider.handleHeight
                 radius: Style.fullRadius(width, height)
                 x: sliderTrack.handleLeft
                 anchors.verticalCenter: parent.verticalCenter
-                color: slider.enabled ? slider.fillColor : Style.onSurface_38
-                border.width: 0
+                color: slider.macTahoeActive ? "#ffffff" : (slider.enabled ? slider.fillColor : Style.onSurface_38)
+                border.width: slider.macTahoeActive ? 1 : 0
+                border.color: slider.macTahoeActive ? Qt.rgba(0, 0, 0, 0.16) : "transparent"
 
                 Behavior on width {
                     enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -434,6 +455,7 @@ Controls.Control {
 
             DIcon {
                 id: movingInsetIcon
+                z: slider.macTahoeActive ? 3 : 0
                 name: slider.insetIcon
                 rotation: slider.insetIconRotation
                 size: slider.insetIconSize
@@ -444,6 +466,7 @@ Controls.Control {
             }
 
             DIcon {
+                z: slider.macTahoeActive ? 3 : 0
                 name: slider.insetIcon
                 rotation: slider.insetIconRotation
                 size: slider.insetIconSize

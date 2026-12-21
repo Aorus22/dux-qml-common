@@ -39,9 +39,9 @@ StyledButton {
     focusPolicy: activeFocus || isSelected || listView === null ? Qt.StrongFocus : Qt.ClickFocus
     Accessible.role: Accessible.ListItem
     Accessible.selected: isSelected
-    color: externalHighlight ? "transparent" : isSelected || visualFocus ? Style.selectedContainer : root.surfaceColor
-    border.width: externalHighlight ? 0 : Style.layerOutlineWidth
-    border.color: Style.outlineMedium
+    color: externalHighlight ? "transparent" : isSelected || visualFocus ? (Style.macTahoeActive ? Style.macGlassControlFillStrong : Style.selectedContainer) : (Style.macTahoeActive ? Style.macGlassControlFill : root.surfaceColor)
+    border.width: externalHighlight ? 0 : (Style.macTahoeActive ? (firstInGroup ? 1 : 0) : Style.layerOutlineWidth)
+    border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
     radius: Style.groupedListInnerRadius
     topLeftRadius: firstInGroup ? Style.groupedListOuterRadius : radius
     topRightRadius: topLeftRadius

@@ -13,6 +13,7 @@ ListView {
     property bool wheelEnabled: true
     property bool showScrollBar: true
     property bool fadeEdges: true
+    property bool fadeBottomEdge: true
     property real fadeLength: Style.spacingXL
     property real fadeTopInset: 0
     property real fadeBottomInset: 0
@@ -26,7 +27,7 @@ ListView {
 
     function resetScroll() {
         savedY = originY;
-        contentY = originY;
+        positionViewAtBeginning();
     }
 
     function revealIndex(index) {
@@ -403,6 +404,7 @@ ListView {
         sourceComponent: DEdgeFade {
             target: listView
             length: listView.fadeLength
+            bottomEnabled: listView.fadeBottomEdge
         }
     }
 

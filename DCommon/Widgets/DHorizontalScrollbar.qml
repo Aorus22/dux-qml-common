@@ -45,7 +45,7 @@ ScrollBar {
     contentItem: Rectangle {
         implicitHeight: Style.scrollbarThickness
         radius: Style.fullRadius(width, height)
-        color: scrollbar.pressed ? Style.primary : Style.outline
+        color: Style.macTahoeActive ? (scrollbar.pressed ? Style.withAlpha(Style.macGlassTextColor, 0.55) : Style.withAlpha(Style.macGlassTextColor, 0.30)) : (scrollbar.pressed ? Style.primary : Style.outline)
     }
 
     background: Item {}

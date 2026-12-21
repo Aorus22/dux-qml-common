@@ -183,10 +183,10 @@ Item {
         }
 
         implicitWidth: Math.min(textContent.implicitWidth, Style.tooltipMaxWidth) + leftPadding + rightPadding
-        leftPadding: Style.spacingM
-        rightPadding: Style.spacingM
-        topPadding: Style.spacingS
-        bottomPadding: Style.spacingS
+        leftPadding: Style.macTahoeActive ? 8 : Style.spacingM
+        rightPadding: Style.macTahoeActive ? 8 : Style.spacingM
+        topPadding: Style.macTahoeActive ? 4 : Style.spacingS
+        bottomPadding: Style.macTahoeActive ? 4 : Style.spacingS
         margins: Style.spacingXS
         closePolicy: Popup.NoAutoClose
         modal: false
@@ -204,7 +204,9 @@ Item {
 
         background: Rectangle {
             color: Style.tooltipSurface
-            radius: Style.cornerRadiusXS
+            radius: Style.macTahoeActive ? 6 : Style.cornerRadiusXS
+            border.width: Style.macTahoeActive ? 1 : 0
+            border.color: Style.macGlassBorderColor
         }
 
         contentItem: Text {

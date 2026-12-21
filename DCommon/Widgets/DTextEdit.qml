@@ -19,14 +19,14 @@ StyledRect {
     property color leftIconColor: Style.onSurfaceVariant
     property color leftIconFocusedColor: Style.primary
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: Style.chipSurface
+    property color backgroundColor: Style.macTahoeActive ? Style.macGlassControlFill : Style.chipSurface
     property color focusedBorderColor: Style.primary
-    property color normalBorderColor: Style.outlineVariant
+    property color normalBorderColor: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineVariant
     property color placeholderColor: Style.onSurfaceVariant
     property bool hidePlaceholderOnFocus: true
-    property real borderWidth: Style.outlineWidth
-    property real focusedBorderWidth: Style.outlineWidthFocused
-    property real cornerRadius: Style.cornerRadiusXS
+    property real borderWidth: Style.macTahoeActive ? 1 : Style.outlineWidth
+    property real focusedBorderWidth: Style.macTahoeActive ? 2 : Style.outlineWidthFocused
+    property real cornerRadius: Style.macTahoeActive ? 6 : Style.cornerRadiusXS
     property real topPadding: Style.spacingS
     property real bottomPadding: Style.spacingS
     property var keyForwardTargets: []

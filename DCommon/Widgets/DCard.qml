@@ -42,10 +42,10 @@ FocusScope {
     property real restRadius: Style.cornerRadiusM
     property real bodyRadius: restRadius
 
-    radius: bodyRadius
-    color: surfaceColor
-    border.width: Style.layerOutlineWidth
-    border.color: Style.outlineMedium
+    radius: Style.macTahoeActive ? 12 : bodyRadius
+    color: Style.macTahoeActive ? (tinted ? surfaceColor : Style.macGlassControlFill) : surfaceColor
+    border.width: Style.macTahoeActive ? 1 : Style.layerOutlineWidth
+    border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
     activeFocusOnTab: acceptsInput
     Accessible.role: Accessible.Pane
     Accessible.name: title

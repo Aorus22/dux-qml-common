@@ -66,8 +66,11 @@ Item {
     function kick() {
         if (!targetWindow)
             return;
-        targetWindow.BackgroundEffect.blurRegion = null;
+        // [patch lokal] blur: jangan null-kan region
+        // Commit kosong membuat island/panel berkedip satu frame saat hover.
         targetWindow.BackgroundEffect.blurRegion = _active ? blurRegion : null;
+        if (_active)
+            blurRegion.changed();
     }
 
     onBlurXChanged: settleTimer.restart()

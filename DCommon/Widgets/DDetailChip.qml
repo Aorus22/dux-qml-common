@@ -9,10 +9,10 @@ Rectangle {
 
     implicitWidth: content.implicitWidth + Style.spacingM * 2
     implicitHeight: Style.buttonHeightXS
-    radius: Style.cornerRadiusS
-    color: Style.floatingWindowFieldColor
-    border.width: Style.outlineWidth
-    border.color: Style.floatingWindowFieldBorderColor
+    radius: Style.macTahoeActive ? 6 : Style.cornerRadiusS
+    color: Style.macTahoeActive ? Style.macGlassControlFill : Style.floatingWindowFieldColor
+    border.width: Style.macTahoeActive ? 1 : Style.outlineWidth
+    border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.floatingWindowFieldBorderColor
     Accessible.role: Accessible.StaticText
     Accessible.name: label + ": " + value
 

@@ -74,10 +74,10 @@ FocusScope {
     property bool addHorizontalPadding: false
     property string emptyText: ""
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: Style.chipSurface
-    property color hoverBackgroundColor: Style._blend(backgroundColor, Style.onSurface, Style.stateLayerHover)
+    property color backgroundColor: Style.macTahoeActive ? Style.macGlassControlFill : Style.chipSurface
+    property color hoverBackgroundColor: Style.macTahoeActive ? Style.macGlassControlFillStrong : Style._blend(backgroundColor, Style.onSurface, Style.stateLayerHover)
     property color menuBackgroundColor: usePopupTransparency ? Style.floatingSurface : Style.floatingWindowSurface
-    property color normalBorderColor: Style.outlineVariant
+    property color normalBorderColor: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineVariant
     property color focusedBorderColor: Style.primary
     property var transientSurfaceTracker: null
     // Hyprland drops a focus grab when a whitelisted popup takes its own xdg grab

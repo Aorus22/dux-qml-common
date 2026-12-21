@@ -6,12 +6,12 @@ Item {
 
     required property var controls
     property string title: ""
-    property real titleFontSize: Style.fontSizeLarge
-    property int titleWeight: Style.fontWeightMedium
+    property real titleFontSize: Style.macTahoeActive ? 13 : Style.fontSizeLarge
+    property int titleWeight: Style.macTahoeActive ? Font.DemiBold : Style.fontWeightMedium
     property int titleAlignment: Text.AlignHCenter
     property bool wrapTitle: false
     property real horizontalPadding: -1
-    property real verticalPadding: Style.windowInset
+    property real verticalPadding: Style.macTahoeActive ? 8 : Style.windowInset
     property bool showDivider: false // !TODO: plugin compat, the header no longer draws a divider
     property string subtitle: ""
     property string iconName: "" // !TODO: plugin compat, the header no longer draws an icon

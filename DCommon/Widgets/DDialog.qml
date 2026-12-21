@@ -16,13 +16,13 @@ FocusScope {
     property bool popout: false
     property bool opened: true
     readonly property bool nativeWindow: windowControls !== null
-    property real contentSpacing: nativeWindow || popout ? Style.spacingM : Style.spacingL
-    property real actionSpacing: nativeWindow || popout ? contentSpacing : Style.spacingXL
-    property real padding: nativeWindow || popout ? Style.spacingL : Style.spacingXL
+    property real contentSpacing: Style.macTahoeActive ? 10 : (nativeWindow || popout ? Style.spacingM : Style.spacingL)
+    property real actionSpacing: Style.macTahoeActive ? 12 : (nativeWindow || popout ? contentSpacing : Style.spacingXL)
+    property real padding: Style.macTahoeActive ? 16 : (nativeWindow || popout ? Style.spacingL : Style.spacingXL)
     property real maximumWidth: Style.dialogMaxWidth
     property real maximumHeight: Infinity
     property color surfaceColor: nativeWindow ? Style.cardSurface : Style.hostSurface
-    property real surfaceRadius: nativeWindow ? Style.windowRadius : Style.cornerRadiusXL
+    property real surfaceRadius: Style.macTahoeActive ? 14 : (nativeWindow ? Style.windowRadius : Style.cornerRadiusXL)
     default property alias content: body.data
     property alias actions: actionFlow.data
     property alias headerActions: header.actions

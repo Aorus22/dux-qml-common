@@ -15,7 +15,12 @@ FocusScope {
     property bool hideText: false
     property string checkedIcon: "check"
     property string uncheckedIcon: ""
-    readonly property string thumbIcon: checked ? checkedIcon : uncheckedIcon
+    // [patch lokal] macos tahoe ui mode
+    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
+    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    readonly property color macTahoeOffTrack: macTahoeLight ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.16)
+    readonly property color macTahoeBorder: macTahoeLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.20)
+    readonly property string thumbIcon: macTahoeActive ? "" : (checked ? checkedIcon : uncheckedIcon)
 
     signal clicked
     signal toggled(bool checked)
@@ -31,8 +36,8 @@ FocusScope {
         sizeSpring.snapTo(toggleTrack.thumbSize);
     }
 
-    readonly property int trackWidth: Style.switchTrackWidth
-    readonly property int trackHeight: Style.switchTrackHeight
+    readonly property int trackWidth: macTahoeActive ? 38 : Style.switchTrackWidth
+    readonly property int trackHeight: macTahoeActive ? 22 : Style.switchTrackHeight
     readonly property int insetCircle: Style.switchThumbSelected
 
     width: showText ? parent.width : trackWidth
@@ -121,9 +126,10 @@ FocusScope {
         id: toggleTrack
 
         readonly property bool pressed: input.pressed
-        readonly property real thumbSize: pressed && Style.shapeMorph ? Style.switchThumbPressed : (toggle.checked || toggle.thumbIcon ? Style.switchThumbSelected : Style.switchThumbUnselected)
-        readonly property real edgeLeft: (trackHeight - Style.switchThumbSelected) / 2
-        readonly property real edgeRight: width - Style.switchThumbSelected - edgeLeft
+        readonly property real macThumbSize: trackHeight - 4
+        readonly property real thumbSize: toggle.macTahoeActive ? macThumbSize : (pressed && Style.shapeMorph ? Style.switchThumbPressed : (toggle.checked || toggle.thumbIcon ? Style.switchThumbSelected : Style.switchThumbUnselected))
+        readonly property real edgeLeft: toggle.macTahoeActive ? 2 : ((trackHeight - Style.switchThumbSelected) / 2)
+        readonly property real edgeRight: toggle.macTahoeActive ? (width - macThumbSize - 2) : (width - Style.switchThumbSelected - edgeLeft)
         readonly property real thumbTarget: toggle.checked ? edgeRight : edgeLeft
 
         width: trackWidth
@@ -136,10 +142,12 @@ FocusScope {
         color: {
             if (!toggle.enabled)
                 return toggle.checked ? Style.onSurface_12 : Style.withAlpha(Style.chipSurfaceNested, 0.12);
+            if (toggle.macTahoeActive)
+                return toggle.checked ? Style.primary : toggle.macTahoeOffTrack;
             return toggle.checked ? Style.primary : Style.chipSurfaceNested;
         }
-        border.width: toggle.checked ? 0 : Style.switchOutlineWidth
-        border.color: toggle.enabled ? Style.outline : Style.onSurface_12
+        border.width: toggle.macTahoeActive ? 1 : (toggle.checked ? 0 : Style.switchOutlineWidth)
+        border.color: toggle.macTahoeActive ? (toggle.checked ? Qt.rgba(1, 1, 1, 0.22) : toggle.macTahoeBorder) : (toggle.enabled ? Style.outline : Style.onSurface_12)
         opacity: toggle.toggling ? Style.pendingOpacity : 1
 
         Behavior on color {
@@ -199,7 +207,7 @@ FocusScope {
         Rectangle {
             id: thumb
 
-            readonly property real centerX: thumbSpring.value + Style.switchThumbSelected / 2
+            readonly property real centerX: thumbSpring.value + (toggle.macTahoeActive ? toggleTrack.macThumbSize : Style.switchThumbSelected) / 2
 
             width: sizeSpring.value
             height: width
@@ -210,6 +218,8 @@ FocusScope {
             color: {
                 if (!toggle.enabled)
                     return toggle.checked ? Style.surface : Style.onSurface_38;
+                if (toggle.macTahoeActive)
+                    return "#ffffff";
                 if (toggle.checked)
                     return toggleTrack.pressed ? Style.primaryContainer : Style.onPrimary;
                 return toggleTrack.pressed ? Style.onSurfaceVariant : Style.outline;
@@ -243,7 +253,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             x: thumb.x + thumb.width / 2 - width / 2
             color: toggle.checked ? Style.primary : Style.onSurface
-            opacity: !toggle.enabled ? 0 : (input.down ? Style.stateLayerPressed : (trackStateLayer.containsMouse ? Style.stateLayerHover : 0))
+            opacity: (!toggle.enabled || toggle.macTahoeActive) ? 0 : (input.down ? Style.stateLayerPressed : (trackStateLayer.containsMouse ? Style.stateLayerHover : 0))
 
             Behavior on opacity {
                 enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None

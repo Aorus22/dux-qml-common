@@ -12,6 +12,8 @@ T.CheckBox {
     property alias topRightRadius: surface.topRightRadius
     property alias bottomLeftRadius: surface.bottomLeftRadius
     property alias bottomRightRadius: surface.bottomRightRadius
+    // [patch lokal] paper mode: torn-paper buttons
+    property bool paperSuppressSurface: false
 
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
@@ -42,6 +44,7 @@ T.CheckBox {
         id: surface
         color: "transparent"
         radius: Style.cornerRadiusM
+        opacity: root.paperSuppressSurface ? 0 : 1
 
         // Qt reads a move after a right or middle press as a left press that clicks on release; this takes the mouse on
         // that move. It sits on the background so a MouseArea inside the button keeps its right clicks.

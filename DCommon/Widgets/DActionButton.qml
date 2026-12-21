@@ -20,6 +20,12 @@ StyledButton {
     property var shapeCurve: Style.expressiveCurves.standard
     property int stateDuration: Style.shorterDuration
     property var stateCurve: Style.expressiveCurves.standardDecel
+    // [patch lokal] macos tahoe ui mode
+    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
+    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
+    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    // [patch lokal] paper mode: torn-paper buttons
+    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
 
     signal entered
     signal exited
@@ -28,9 +34,10 @@ StyledButton {
         stateLayer.showTooltip();
     }
 
+    paperSuppressSurface: paperActive
     implicitWidth: buttonSize
     implicitHeight: buttonSize
-    radius: Style.buttonRadius(width, height, buttonSize, pressed, circular)
+    radius: macTahoeActive ? (Math.min(width, height) / 2) : (Style.buttonRadius(width, height, buttonSize, pressed, circular))
     color: enabled || backgroundColor.a === 0 ? backgroundColor : Style.onSurface_10
     Accessible.role: Accessible.Button
     Accessible.name: tooltipText || iconName
@@ -41,6 +48,18 @@ StyledButton {
             duration: root.shapeDuration
             easing.bezierCurve: root.shapeCurve
         }
+    }
+
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: root.circular
+        fillColor: root.color
+        outlined: root.border.width > 0
+        stateColor: root.stateColor
+        stateAlpha: stateLayer.stateAlpha
+        seed: (root.iconName?.length ?? 0) * 5 + 3
     }
 
     FocusRing {
@@ -60,6 +79,7 @@ StyledButton {
 
     StateLayer {
         id: stateLayer
+        paperMode: root.paperActive
         control: root
         disabled: !root.enabled
         stateColor: root.stateColor

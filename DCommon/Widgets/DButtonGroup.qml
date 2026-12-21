@@ -48,15 +48,24 @@ Row {
             return -1;
         return (maximumWidth - spacing * (count - 1)) / count - Style.spacingXS;
     }
-    readonly property real outerRadius: Style.pillControls ? Style.fullRadius(buttonHeight, buttonHeight) : Style.cornerRadiusL
+    // [patch lokal] macos tahoe ui mode
+    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
+    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
+    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    readonly property color macTahoeTrackFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.095 : 0.065) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.12 : 0.08)
+    readonly property color macTahoeActiveFill: macTahoeLight ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.28 : 0.22)
+    readonly property color macTahoeActiveBorder: macTahoeLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.30)
+    readonly property color macTahoeActiveText: macTahoeLight ? "#1d1d1f" : "#ffffff"
+    readonly property color macTahoeInactiveText: macTahoeLight ? Qt.rgba(0, 0, 0, 0.72) : Qt.rgba(1, 1, 1, 0.80)
+    readonly property real outerRadius: macTahoeActive ? (buttonHeight / 2) : (Style.pillControls ? Style.fullRadius(buttonHeight, buttonHeight) : Style.cornerRadiusL)
     // Separate whole buttons when selection no longer changes their shape.
-    readonly property real innerRadius: Style.pillControls ? Math.min(Style.innerRadius("s"), outerRadius) : outerRadius
-    readonly property real pressedInnerRadius: Math.min(Style.innerRadius("xs"), outerRadius)
+    readonly property real innerRadius: macTahoeActive ? 0 : (Style.pillControls ? Math.min(Style.innerRadius("s"), outerRadius) : outerRadius)
+    readonly property real pressedInnerRadius: macTahoeActive ? 0 : Math.min(Style.innerRadius("xs"), outerRadius)
 
     signal selectionChanged(int index, bool selected)
     signal animationCompleted
 
-    spacing: Style.pillControls ? Style.groupedListGap : Style.spacingXS
+    spacing: macTahoeActive ? 0 : (Style.pillControls ? Style.groupedListGap : Style.spacingXS)
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -170,12 +179,12 @@ Row {
             property bool visualLast: index === repeater.count - 1
             property bool prevSelected: index > 0 ? root.isSelected(index - 1) : false
             property bool nextSelected: index < repeater.count - 1 ? root.isSelected(index + 1) : false
-            readonly property real joinRadius: !Style.shapeMorph ? root.innerRadius : (pressed ? root.pressedInnerRadius : (selected ? root.outerRadius : root.innerRadius))
+            readonly property real joinRadius: root.macTahoeActive ? 0 : (!Style.shapeMorph ? root.innerRadius : (pressed ? root.pressedInnerRadius : (selected ? root.outerRadius : root.innerRadius)))
             readonly property real leftRadius: visualFirst ? root.outerRadius : joinRadius
             readonly property real rightRadius: visualLast ? root.outerRadius : joinRadius
-            readonly property color contentColor: !root.enabled ? Style.onSurface_38 : (selected ? root.selectedContentColor : root.unselectedContentColor)
+            readonly property color contentColor: !root.enabled ? Style.onSurface_38 : (root.macTahoeActive ? (selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (selected ? root.selectedContentColor : root.unselectedContentColor))
 
-            readonly property bool showsCheck: root.checkEnabled && !root.iconOnly && selected
+            readonly property bool showsCheck: !root.macTahoeActive && root.checkEnabled && !root.iconOnly && selected
             readonly property bool hasOptionIcon: typeof modelData === "object" && !!modelData.icon
             readonly property bool showsLabel: !hasOptionIcon || (root.labelOnlySelected ? selected : !root.iconOnly)
             // The content items' visible is the effective one, false while the group sits in a hidden parent, so widths derive from the conditions
@@ -200,9 +209,18 @@ Row {
             width: baseWidth
             height: root.buttonHeight
 
-            color: !root.enabled ? Style.onSurface_10 : (selected ? root.selectedColor : root.unselectedColor)
+            color: !root.enabled ? Style.onSurface_10 : (root.macTahoeActive ? root.macTahoeTrackFill : (selected ? root.selectedColor : root.unselectedColor))
             border.color: "transparent"
             border.width: 0
+            Rectangle {
+                visible: root.macTahoeActive && segment.selected
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: height / 2
+                color: root.macTahoeActiveFill
+                border.width: 1
+                border.color: root.macTahoeActiveBorder
+            }
 
             topLeftRadius: mirrored ? rightRadius : leftRadius
             bottomLeftRadius: mirrored ? rightRadius : leftRadius

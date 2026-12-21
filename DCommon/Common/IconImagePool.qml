@@ -17,6 +17,39 @@ Singleton {
         id: shelf
     }
 
+    function isDestroyable(item) {
+        try {
+            return !!item && typeof item.destroy === "function";
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function itemBytes(item) {
+        try {
+            return Math.max(0, Number(item?.poolBytes) || 0);
+        } catch (error) {
+            return 0;
+        }
+    }
+
+    function removeIdleKey(key) {
+        for (let i = _idleKeys.length - 1; i >= 0; i--) {
+            if (_idleKeys[i] === key)
+                _idleKeys.splice(i, 1);
+        }
+    }
+
+    function destroyIfPossible(item) {
+        if (!isDestroyable(item))
+            return;
+        try {
+            item.destroy();
+        } catch (error) {
+            console.warn("IconImagePool: ignored an already-invalid icon during cleanup");
+        }
+    }
+
     Component {
         id: imageComponent
 
@@ -35,10 +68,16 @@ Singleton {
 
     function acquire(slot, key, source, size, dpr) {
         let item = _idle[key];
+        if (item && !isDestroyable(item)) {
+            delete _idle[key];
+            removeIdleKey(key);
+            _idleBytes = Math.max(0, _idleBytes - itemBytes(item));
+            item = null;
+        }
         if (item) {
             delete _idle[key];
-            _idleKeys.splice(_idleKeys.indexOf(key), 1);
-            _idleBytes -= item.poolBytes;
+            removeIdleKey(key);
+            _idleBytes = Math.max(0, _idleBytes - itemBytes(item));
         } else {
             const px = Math.round(size * dpr);
             item = imageComponent.createObject(shelf, {
@@ -48,14 +87,38 @@ Singleton {
                 source: source
             });
         }
+        if (!item)
+            return null;
         item.parent = slot;
         return item;
     }
 
     function release(item) {
+        if (!item)
+            return;
+        let key = "";
+        try {
+            key = item.poolKey || "";
+        } catch (error) {
+            destroyIfPossible(item);
+            return;
+        }
+        if (!key) {
+            destroyIfPossible(item);
+            return;
+        }
+        if (_idle[key] === item)
+            return;
+        if (_idle[key] && !isDestroyable(_idle[key])) {
+            _idleBytes = Math.max(0, _idleBytes - itemBytes(_idle[key]));
+            delete _idle[key];
+            removeIdleKey(key);
+        }
+        if (!isDestroyable(item))
+            return;
         item.parent = shelf;
         if (_idle[item.poolKey]) {
-            item.destroy();
+            destroyIfPossible(item);
             return;
         }
         _idle[item.poolKey] = item;
@@ -65,8 +128,8 @@ Singleton {
             const key = _idleKeys.shift();
             const old = _idle[key];
             delete _idle[key];
-            _idleBytes -= old.poolBytes;
-            old.destroy();
+            _idleBytes = Math.max(0, _idleBytes - itemBytes(old));
+            destroyIfPossible(old);
         }
     }
 }

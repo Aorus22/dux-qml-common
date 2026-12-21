@@ -20,9 +20,9 @@ Rectangle {
         anchors.fill: parent
         anchors.bottomMargin: root.bevelDepth
         radius: root.radius
-        color: Style.chipSurface
-        border.width: Style.outlineWidth
-        border.color: Style.outlineVariant
+        color: Style.macTahoeActive ? Style.macGlassControlFill : Style.chipSurface
+        border.width: Style.macTahoeActive ? 1 : Style.outlineWidth
+        border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineVariant
 
         NumericText {
             id: label
@@ -30,7 +30,7 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             font.pixelSize: Style.fontSizeSmall
             font.weight: Style.fontWeightMedium
-            color: Style.secondary
+            color: Style.macTahoeActive ? Style.macGlassTextColor : Style.secondary
         }
     }
 }

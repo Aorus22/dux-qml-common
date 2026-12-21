@@ -49,6 +49,16 @@ StyledButton {
     property real minimumWidth: Style.buttonMinWidth
     property var tooltipText: null
     property string tooltipSide: "bottom"
+    // [patch lokal] macos tahoe ui mode
+    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
+    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
+    readonly property bool macTahoeSemantic: macTahoeActive && (Style.settings?.macTahoeAccentStyle ?? "semantic") === "semantic"
+    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    readonly property bool macTahoeNeutralPill: macTahoeActive && macTahoeSemantic && hasContainer && variant !== "filled"
+    readonly property color macTahoeFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.095 : 0.055) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.145 : 0.095)
+    readonly property color macTahoeBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.14 : 0.10) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.22 : 0.16)
+    // [patch lokal] paper mode: torn-paper buttons
+    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
 
     implicitWidth: Math.min(maximumWidth, Math.max(contentRow.implicitWidth + horizontalPadding * 2, minimumWidth))
     implicitHeight: wrapText ? Math.max(buttonHeight, contentRow.implicitHeight + Style.spacingS * 2) : buttonHeight
@@ -58,13 +68,26 @@ StyledButton {
     readonly property real restRadius: Style.buttonRadius(width, height, buttonHeight, false, shape === "round")
     readonly property real pressedRadius: Style.buttonRadius(width, height, buttonHeight, true, shape === "round")
     property real pressProgress: pressed ? 1 : 0
-    radius: restRadius + (pressedRadius - restRadius) * pressProgress
-    color: enabled || !hasContainer ? backgroundColor : Style.onSurface_10
-    border.width: variant === "outlined" ? Style.outlineWidth : 0
-    border.color: enabled ? Style.outlineVariant : Style.onSurface_12
+    paperSuppressSurface: paperActive
+    radius: macTahoeActive ? (height / 2) : (restRadius + (pressedRadius - restRadius) * pressProgress)
+    color: !enabled && hasContainer ? Style.onSurface_10 : (macTahoeNeutralPill ? macTahoeFill : backgroundColor)
+    border.width: macTahoeNeutralPill ? 1 : (variant === "outlined" ? Style.outlineWidth : 0)
+    border.color: macTahoeNeutralPill ? macTahoeBorder : (enabled ? Style.outlineVariant : Style.onSurface_12)
     scale: (enableScaleAnimation && pressed) ? Style.pressScale : 1.0
     Accessible.role: Accessible.Button
     Accessible.name: text || tooltipText || iconName
+
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: root.shape === "round" && root.width <= root.height * 1.15
+        fillColor: root.color
+        outlined: root.variant === "outlined" || root.border.width > 0
+        stateColor: root.textColor
+        stateAlpha: stateLayer.stateAlpha
+        seed: (root.text?.length ?? 0) + (root.iconName?.length ?? 0) * 3
+    }
 
     FocusRing {
         visible: root.visualFocus
@@ -90,6 +113,7 @@ StyledButton {
 
     StateLayer {
         id: stateLayer
+        paperMode: root.paperActive
         control: root
         enabled: root.enabled
         disabled: !root.enabled

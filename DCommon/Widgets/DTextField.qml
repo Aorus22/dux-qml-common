@@ -31,7 +31,7 @@ StyledRect {
     property alias validator: textInput.validator
     property alias maximumLength: textInput.maximumLength
     property string leftIconName: ""
-    property int leftIconSize: Style.iconSize
+    property int leftIconSize: Style.macTahoeActive ? 16 : Style.iconSize
     property color leftIconColor: Style.onSurfaceVariant
     property color leftIconFocusedColor: Style.primary
     property Component leadingContent: null
@@ -43,16 +43,16 @@ StyledRect {
     readonly property bool inputFocused: textInput.activeFocus || imeSink.activeFocus
     readonly property bool composing: textInput.inputMethodComposing || imeSink.inputMethodComposing
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: expressive ? Style.surfaceContainerHigh : Style.chipSurface
+    property color backgroundColor: Style.macTahoeActive ? Style.macGlassControlFill : (expressive ? Style.surfaceContainerHigh : Style.chipSurface)
     property color focusedBorderColor: expressive ? Style.focusRingColor : Style.primary
-    property color normalBorderColor: expressive ? Style.outlineMedium : outlined ? Style.outline : Style.outlineVariant
+    property color normalBorderColor: Style.macTahoeActive ? Style.macGlassBorderColor : (expressive ? Style.outlineMedium : outlined ? Style.outline : Style.outlineVariant)
     property color placeholderColor: Style.onSurfaceVariant
     property bool hidePlaceholderOnFocus: true
-    property real borderWidth: expressive ? Style.layerOutlineWidth : Style.outlineWidth
-    property real focusedBorderWidth: expressive ? (Style.focusRingWidth > 0 ? Math.max(Style.outlineWidth, Style.focusRingWidth) : Style.layerOutlineWidth) : Style.outlineWidthFocused
-    property real cornerRadius: expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS
+    property real borderWidth: Style.macTahoeActive ? 1 : (expressive ? Style.layerOutlineWidth : Style.outlineWidth)
+    property real focusedBorderWidth: Style.macTahoeActive ? 2 : (expressive ? (Style.focusRingWidth > 0 ? Math.max(Style.outlineWidth, Style.focusRingWidth) : Style.layerOutlineWidth) : Style.outlineWidthFocused)
+    property real cornerRadius: Style.macTahoeActive ? 6 : (expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS)
     property real controlHeight: expressive ? Style.buttonHeightM : Style.iconButtonSize
-    property real fieldHeight: Style.fieldHeight
+    property real fieldHeight: Style.macTahoeActive ? 32 : Style.fieldHeight
     property bool expressive: false
     property bool morph: false
     property bool busy: false
@@ -67,8 +67,8 @@ StyledRect {
     readonly property int spatialDuration: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveFastSpatial
     readonly property int effectsDuration: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveEffects
 
-    readonly property real accessorySize: outlined ? Math.min(controlHeight, Style.fieldHeightLarge) : Style.buttonHeightXS
-    readonly property real contentPadding: outlined ? Style.spacingL : Style.spacingM
+    readonly property real accessorySize: Style.macTahoeActive ? 24 : (outlined ? Math.min(controlHeight, Style.fieldHeightLarge) : Style.buttonHeightXS)
+    readonly property real contentPadding: Style.macTahoeActive ? 10 : (outlined ? Style.spacingL : Style.spacingM)
     readonly property real leftPadding: {
         if (morphShown)
             return Style.spacingS + morphSize + Style.spacingM;
@@ -583,7 +583,7 @@ StyledRect {
                 Accessible.name: root.passwordVisible ? I18n.tr("Hide password", "Accessible name for the password visibility button") : I18n.tr("Show password", "Accessible name for the password visibility button")
                 buttonSize: root.accessorySize
                 iconName: root.passwordVisible ? "visibility_off" : "visibility"
-                iconSize: root.outlined ? Style.iconSize : Style.iconSizeSmall
+                iconSize: Style.macTahoeActive ? 16 : (root.outlined ? Style.iconSize : Style.iconSizeSmall)
                 iconColor: root.outlined && root.isError ? (fieldHover.hovered && !root.inputFocused ? Style.onErrorContainer : Style.error) : Style.onSurfaceVariant
                 onClicked: root.passwordVisible = !root.passwordVisible
             }

@@ -37,6 +37,14 @@ Singleton {
     property var settings: null
 
     readonly property bool isLightMode: theme?.isLightMode ?? false
+    // [patch lokal] macos tahoe design system
+    readonly property bool macTahoeActive: theme?.macTahoeActive ?? false
+    readonly property color macGlassControlFill: theme?.macGlassControlFill ?? (isLightMode ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10))
+    readonly property color macGlassControlFillStrong: theme?.macGlassControlFillStrong ?? (isLightMode ? Qt.rgba(0, 0, 0, 0.11) : Qt.rgba(1, 1, 1, 0.17))
+    readonly property color macGlassTrackFill: theme?.macGlassTrackFill ?? (isLightMode ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.06))
+    readonly property color macGlassBorderColor: theme?.macGlassBorderColor ?? (isLightMode ? Qt.rgba(0, 0, 0, 0.11) : Qt.rgba(1, 1, 1, 0.17))
+    readonly property color macGlassBorderStrong: theme?.macGlassBorderStrong ?? (isLightMode ? Qt.rgba(0, 0, 0, 0.20) : Qt.rgba(1, 1, 1, 0.28))
+    readonly property color macGlassTextColor: theme?.macGlassTextColor ?? (isLightMode ? "#1d1d1f" : "#f5f5f7")
 
     readonly property color primary: theme?.primary ?? "#D0BCFF"
     readonly property color contrastDark: theme?.contrastDark ?? "#000000"
@@ -220,21 +228,21 @@ Singleton {
         return theme?.shapeScale ?? Shape.scaleForStrength(radiusStrength);
     }
     readonly property real cornerRadius: cornerRadiusM
-    readonly property real cornerRadiusXXS: theme?.cornerRadiusXXS ?? Shape.radius("xxs", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXS: theme?.cornerRadiusXS ?? Shape.radius("xs", shapeScale, fixedRadius)
-    readonly property real cornerRadiusS: theme?.cornerRadiusS ?? Shape.radius("s", shapeScale, fixedRadius)
-    readonly property real cornerRadiusM: theme?.cornerRadiusM ?? Shape.radius("m", shapeScale, fixedRadius)
-    readonly property real cornerRadiusL: theme?.cornerRadiusL ?? Shape.radius("l", shapeScale, fixedRadius)
-    readonly property real cornerRadiusLIncreased: theme?.cornerRadiusLIncreased ?? Shape.radius("lIncreased", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXL: theme?.cornerRadiusXL ?? Shape.radius("xl", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXLIncreased: theme?.cornerRadiusXLIncreased ?? Shape.radius("xlIncreased", shapeScale, fixedRadius)
-    readonly property real cornerRadiusXXL: theme?.cornerRadiusXXL ?? Shape.radius("xxl", shapeScale, fixedRadius)
+    readonly property real cornerRadiusXXS: macTahoeActive ? 4 : (theme?.cornerRadiusXXS ?? Shape.radius("xxs", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXS: macTahoeActive ? 6 : (theme?.cornerRadiusXS ?? Shape.radius("xs", shapeScale, fixedRadius))
+    readonly property real cornerRadiusS: macTahoeActive ? 8 : (theme?.cornerRadiusS ?? Shape.radius("s", shapeScale, fixedRadius))
+    readonly property real cornerRadiusM: macTahoeActive ? 10 : (theme?.cornerRadiusM ?? Shape.radius("m", shapeScale, fixedRadius))
+    readonly property real cornerRadiusL: macTahoeActive ? 12 : (theme?.cornerRadiusL ?? Shape.radius("l", shapeScale, fixedRadius))
+    readonly property real cornerRadiusLIncreased: macTahoeActive ? 14 : (theme?.cornerRadiusLIncreased ?? Shape.radius("lIncreased", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXL: macTahoeActive ? 16 : (theme?.cornerRadiusXL ?? Shape.radius("xl", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXLIncreased: macTahoeActive ? 18 : (theme?.cornerRadiusXLIncreased ?? Shape.radius("xlIncreased", shapeScale, fixedRadius))
+    readonly property real cornerRadiusXXL: macTahoeActive ? 20 : (theme?.cornerRadiusXXL ?? Shape.radius("xxl", shapeScale, fixedRadius))
     readonly property real cornerRadiusFull: fixedRadius >= 0 ? fixedRadius : (shapeScale > 0 ? (theme?.cornerRadiusFull ?? 9999) : 0)
     readonly property real cornerRadiusSmall: cornerRadiusS
     readonly property real cornerRadiusLarge: cornerRadiusL
     readonly property real windowRadius: theme?.windowRadius ?? cornerRadiusL
-    readonly property bool shapeMorph: theme?.shapeMorph ?? true
-    readonly property bool pillControls: theme?.pillControls ?? true
+    readonly property bool shapeMorph: macTahoeActive ? false : (theme?.shapeMorph ?? true)
+    readonly property bool pillControls: macTahoeActive ? false : (theme?.pillControls ?? true)
 
     function iconRasterSize(size) {
         return Math.max(32, Math.ceil(size / 16) * 16);
@@ -260,22 +268,22 @@ Singleton {
     readonly property real menuItemIconSize: densityLevel < -1 ? iconSizeSmall : iconSizeMedium
     readonly property real menuRowHeight: menuItemHeight + densityLevel * spacingXS
     readonly property real menuPadding: spacingS + densityLevel * spacingXXS
-    readonly property real groupedListGap: theme?.groupedListGap ?? spacingXXS
-    readonly property real groupedListInnerRadius: theme?.groupedListInnerRadius ?? innerRadius("xs")
-    readonly property real groupedListOuterRadius: theme?.groupedListOuterRadius ?? cornerRadiusL
+    readonly property real groupedListGap: macTahoeActive ? 0 : (theme?.groupedListGap ?? spacingXXS)
+    readonly property real groupedListInnerRadius: macTahoeActive ? 0 : (theme?.groupedListInnerRadius ?? innerRadius("xs"))
+    readonly property real groupedListOuterRadius: macTahoeActive ? 10 : (theme?.groupedListOuterRadius ?? cornerRadiusL)
     readonly property real spacingXXS: theme?.spacingXXS ?? 2
     readonly property real spacingXS: theme?.spacingXS ?? 4
-    readonly property real spacingS: theme?.spacingS ?? 8
-    readonly property real spacingM: theme?.spacingM ?? 12
-    readonly property real windowInset: theme?.windowInset ?? spacingM
-    readonly property real spacingL: theme?.spacingL ?? 16
-    readonly property real spacingXL: theme?.spacingXL ?? 24
+    readonly property real spacingS: macTahoeActive ? 6 : (theme?.spacingS ?? 8)
+    readonly property real spacingM: macTahoeActive ? 10 : (theme?.spacingM ?? 12)
+    readonly property real windowInset: macTahoeActive ? 10 : (theme?.windowInset ?? spacingM)
+    readonly property real spacingL: macTahoeActive ? 12 : (theme?.spacingL ?? 16)
+    readonly property real spacingXL: macTahoeActive ? 18 : (theme?.spacingXL ?? 24)
     readonly property real fontSizeXSmall: theme?.fontSizeXSmall ?? 10
-    readonly property real fontSizeSmall: theme?.fontSizeSmall ?? 12
-    readonly property real fontSizeMedium: theme?.fontSizeMedium ?? 14
-    readonly property real fontSizeLarge: theme?.fontSizeLarge ?? 16
-    readonly property real fontSizeXLarge: theme?.fontSizeXLarge ?? 20
-    readonly property real fontSizeXXLarge: theme?.fontSizeXXLarge ?? 28
+    readonly property real fontSizeSmall: macTahoeActive ? 11 : (theme?.fontSizeSmall ?? 12)
+    readonly property real fontSizeMedium: macTahoeActive ? 13 : (theme?.fontSizeMedium ?? 14)
+    readonly property real fontSizeLarge: macTahoeActive ? 15 : (theme?.fontSizeLarge ?? 16)
+    readonly property real fontSizeXLarge: macTahoeActive ? 18 : (theme?.fontSizeXLarge ?? 20)
+    readonly property real fontSizeXXLarge: macTahoeActive ? 22 : (theme?.fontSizeXXLarge ?? 28)
     readonly property real fontSizeDisplay: theme?.fontSizeDisplay ?? 36
     readonly property real fontSizeDisplayLarge: theme?.fontSizeDisplayLarge ?? 57
     readonly property string defaultFontFamily: theme?.defaultFontFamily ?? "Google Sans Flex"
@@ -283,10 +291,10 @@ Singleton {
     readonly property real iconSizeSmall: theme?.iconSizeSmall ?? 16
     readonly property real iconSizeMedium: theme?.iconSizeMedium ?? 20
     readonly property real iconSizeLarge: theme?.iconSizeLarge ?? 32
-    readonly property real iconButtonSize: theme?.iconButtonSize ?? 40
-    readonly property real minimumTouchTargetSize: theme?.minimumTouchTargetSize ?? 48
-    readonly property real listItemHeight: theme?.listItemHeight ?? 56
-    readonly property real listItemTwoLineHeight: theme?.listItemTwoLineHeight ?? 72
+    readonly property real iconButtonSize: macTahoeActive ? 28 : (theme?.iconButtonSize ?? 40)
+    readonly property real minimumTouchTargetSize: macTahoeActive ? 32 : (theme?.minimumTouchTargetSize ?? 48)
+    readonly property real listItemHeight: macTahoeActive ? 38 : (theme?.listItemHeight ?? 56)
+    readonly property real listItemTwoLineHeight: macTahoeActive ? 50 : (theme?.listItemTwoLineHeight ?? 72)
     readonly property real avatarSize: theme?.avatarSize ?? 36
     readonly property real osdHeight: theme?.osdHeight ?? 60
     readonly property real dialogMaxWidth: theme?.dialogMaxWidth ?? 560
@@ -321,7 +329,7 @@ Singleton {
     readonly property real sliderStopSize: theme?.sliderStopSize ?? 4
     readonly property real sliderTickSize: theme?.sliderTickSize ?? 3
     readonly property real sliderTrackMinAlpha: theme?.sliderTrackMinAlpha ?? 0.4
-    readonly property real menuItemHeight: theme?.menuItemHeight ?? 40
+    readonly property real menuItemHeight: macTahoeActive ? 28 : (theme?.menuItemHeight ?? 40)
     readonly property real outlineWidth: theme?.outlineWidth ?? 1
     readonly property real outlineWidthFocused: theme?.outlineWidthFocused ?? 2
     readonly property real dividerWidth: theme?.dividerWidth ?? 1
@@ -336,12 +344,12 @@ Singleton {
     readonly property real scrimAlpha: theme?.scrimAlpha ?? 0.55
     readonly property color scrimColor: theme?.scrimColor ?? "#000000"
     readonly property color backdropColor: theme?.backdropColor ?? scrimColor
-    readonly property real buttonHeightXXS: theme?.buttonHeightXXS ?? 28
-    readonly property real buttonHeightXS: theme?.buttonHeightXS ?? 32
-    readonly property real buttonHeightS: theme?.buttonHeightS ?? 40
-    readonly property real buttonHeightM: theme?.buttonHeightM ?? 56
-    readonly property real buttonMinWidth: theme?.buttonMinWidth ?? 58
-    readonly property real pressScale: theme?.pressScale ?? 0.98
+    readonly property real buttonHeightXXS: macTahoeActive ? 22 : (theme?.buttonHeightXXS ?? 28)
+    readonly property real buttonHeightXS: macTahoeActive ? 26 : (theme?.buttonHeightXS ?? 32)
+    readonly property real buttonHeightS: macTahoeActive ? 30 : (theme?.buttonHeightS ?? 40)
+    readonly property real buttonHeightM: macTahoeActive ? 38 : (theme?.buttonHeightM ?? 56)
+    readonly property real buttonMinWidth: macTahoeActive ? 52 : (theme?.buttonMinWidth ?? 58)
+    readonly property real pressScale: macTahoeActive ? 0.99 : (theme?.pressScale ?? 0.98)
     readonly property real iconEnterScale: theme?.iconEnterScale ?? 0.6
     readonly property real popupEnterScale: theme?.popupEnterScale ?? 0.92
     readonly property real pendingOpacity: theme?.pendingOpacity ?? 0.6
@@ -385,14 +393,14 @@ Singleton {
     readonly property real launcherScreenMargin: theme?.launcherScreenMargin ?? 100
 
     readonly property real fieldDefaultWidth: theme?.fieldDefaultWidth ?? 200
-    readonly property real fieldHeight: theme?.fieldHeight ?? Math.round(fontSizeMedium * 3) + densityLevel * spacingXS
-    readonly property real fieldHeightLarge: theme?.fieldHeightLarge ?? 48 + densityLevel * spacingXS
+    readonly property real fieldHeight: macTahoeActive ? 28 : (theme?.fieldHeight ?? Math.round(fontSizeMedium * 3) + densityLevel * spacingXS)
+    readonly property real fieldHeightLarge: macTahoeActive ? 32 : (theme?.fieldHeightLarge ?? 48 + densityLevel * spacingXS)
     readonly property real outlinedFieldLabelLineHeight: theme?.outlinedFieldLabelLineHeight ?? 16
     readonly property real textEditHeight: theme?.textEditHeight ?? Math.round(fontSizeMedium * 8)
     readonly property real tooltipMaxWidth: theme?.tooltipMaxWidth ?? 300
     readonly property int tooltipDelay: theme?.tooltipDelay ?? 400
     readonly property real tooltipEnterScale: theme?.tooltipEnterScale ?? 0.8
-    readonly property real scrollbarThickness: theme?.scrollbarThickness ?? 6
+    readonly property real scrollbarThickness: macTahoeActive ? 5 : (theme?.scrollbarThickness ?? 6)
     readonly property real scrollbarGap: theme?.scrollbarGap ?? spacingXS
     readonly property int scrollbarHideDelay: theme?.scrollbarHideDelay ?? 1200
     readonly property real menuMaxHeight: theme?.menuMaxHeight ?? 400
@@ -454,7 +462,20 @@ Singleton {
     readonly property int standardEasing: theme?.standardEasing ?? Easing.OutCubic
     readonly property int emphasizedEasing: theme?.emphasizedEasing ?? Easing.OutQuart
 
-    readonly property var expressiveCurves: theme?.expressiveCurves ?? ({
+    readonly property var expressiveCurves: macTahoeActive ? ({
+            "emphasized": [0.22, 1, 0.36, 1, 1, 1],
+            "emphasizedAccel": [0.4, 0, 1, 1, 1, 1],
+            "emphasizedDecel": [0.22, 1, 0.36, 1, 1, 1],
+            "standard": [0.25, 0.1, 0.25, 1, 1, 1],
+            "standardAccel": [0.4, 0, 1, 1, 1, 1],
+            "standardDecel": [0.22, 1, 0.36, 1, 1, 1],
+            "expressiveFastSpatial": [0.22, 1, 0.36, 1, 1, 1],
+            "expressiveDefaultSpatial": [0.22, 1, 0.36, 1, 1, 1],
+            "expressiveSlowSpatial": [0.22, 1, 0.36, 1, 1, 1],
+            "expressiveFastEffects": [0.25, 0.1, 0.25, 1, 1, 1],
+            "expressiveEffects": [0.25, 0.1, 0.25, 1, 1, 1],
+            "expressiveSlowEffects": [0.25, 0.1, 0.25, 1, 1, 1]
+        }) : (theme?.expressiveCurves ?? ({
             "emphasized": [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1],
             "emphasizedAccel": [0.3, 0, 0.8, 0.15, 1, 1],
             "emphasizedDecel": [0.05, 0.7, 0.1, 1, 1, 1],
@@ -467,9 +488,20 @@ Singleton {
             "expressiveFastEffects": [0.31, 0.94, 0.34, 1, 1, 1],
             "expressiveEffects": [0.34, 0.8, 0.34, 1, 1, 1],
             "expressiveSlowEffects": [0.34, 0.88, 0.34, 1, 1, 1]
-        })
+        }))
 
-    readonly property var expressiveDurations: theme?.expressiveDurations ?? ({
+    readonly property var expressiveDurations: macTahoeActive ? ({
+            "fast": 140,
+            "normal": 220,
+            "large": 320,
+            "extraLarge": 460,
+            "expressiveFastSpatial": 180,
+            "expressiveDefaultSpatial": 240,
+            "expressiveSlowSpatial": 320,
+            "expressiveFastEffects": 110,
+            "expressiveEffects": 150,
+            "expressiveSlowEffects": 220
+        }) : (theme?.expressiveDurations ?? ({
             "fast": 200,
             "normal": 400,
             "large": 600,
@@ -480,7 +512,7 @@ Singleton {
             "expressiveFastEffects": 150,
             "expressiveEffects": 200,
             "expressiveSlowEffects": 300
-        })
+        }))
 
     readonly property bool elevationEnabled: theme?.elevationEnabled ?? true
     readonly property string elevationLightDirection: theme?.elevationLightDirection ?? "top"
@@ -521,10 +553,10 @@ Singleton {
             alpha: 0.35
         })
 
-    readonly property real stateLayerHover: theme?.stateLayerHover ?? 0.08
-    readonly property real stateLayerFocus: theme?.stateLayerFocus ?? 0.1
-    readonly property real stateLayerPressed: theme?.stateLayerPressed ?? 0.1
-    readonly property real stateLayerDrag: theme?.stateLayerDrag ?? 0.16
+    readonly property real stateLayerHover: macTahoeActive ? 0.06 : (theme?.stateLayerHover ?? 0.08)
+    readonly property real stateLayerFocus: macTahoeActive ? 0.08 : (theme?.stateLayerFocus ?? 0.1)
+    readonly property real stateLayerPressed: macTahoeActive ? 0.11 : (theme?.stateLayerPressed ?? 0.1)
+    readonly property real stateLayerDrag: macTahoeActive ? 0.14 : (theme?.stateLayerDrag ?? 0.16)
 
     // [stiffness, damping] at unit mass; *Spatial and *Effects are Compose ExpressiveMotionTokens with the damping ratio converted
     readonly property var springSpecs: theme?.springSpecs ?? ({
@@ -562,7 +594,7 @@ Singleton {
     }
     readonly property int blurBorderWidth: (settings?.blurBorderEnabled ?? false) ? 1 : 0
 
-    readonly property bool enableRippleEffects: settings?.enableRippleEffects ?? true
+    readonly property bool enableRippleEffects: macTahoeActive ? false : (settings?.enableRippleEffects ?? true)
     readonly property bool popoutElevationEnabled: settings?.popoutElevationEnabled ?? true
     readonly property bool scrollbarsEnabled: settings?.scrollbarsEnabled ?? true
     readonly property int textRenderType: settings?.textRenderType ?? Style.TextRenderType.Qt

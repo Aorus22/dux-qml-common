@@ -11,6 +11,8 @@ StyledButton {
     property bool busy: false
     property var tooltipText: null
     property string tooltipSide: "top"
+    // [patch lokal] paper mode: torn-paper buttons
+    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
 
     readonly property bool extended: text !== ""
     readonly property color containerColor: {
@@ -22,7 +24,7 @@ StyledButton {
         case "primary":
             return Style.primary;
         default:
-            return Style.primaryContainer;
+            return Style.macTahoeActive ? Style.macGlassControlFillStrong : Style.primaryContainer;
         }
     }
     readonly property color contentColor: {
@@ -34,20 +36,32 @@ StyledButton {
         case "primary":
             return Style.onPrimary;
         default:
-            return Style.onPrimaryContainer;
+            return Style.macTahoeActive ? Style.macGlassTextColor : Style.onPrimaryContainer;
         }
     }
 
+    paperSuppressSurface: paperActive
     implicitHeight: Style.buttonHeightM
     implicitWidth: extended ? Math.max(implicitHeight, contentRow.implicitWidth + Style.spacingL * 2) : implicitHeight
     radius: Math.min(Style.cornerRadiusL, height / 2)
     color: containerColor
     Accessible.name: text || tooltipText || iconName
 
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: !root.extended
+        fillColor: root.color
+        stateColor: root.contentColor
+        stateAlpha: fabStateLayer.stateAlpha
+        seed: 19
+    }
+
     Loader {
         anchors.fill: parent
         z: -1
-        active: Style.elevationEnabled
+        active: Style.elevationEnabled && !root.paperActive
         sourceComponent: ElevationShadow {
             level: Style.elevationLevel3
             targetColor: root.color
@@ -56,6 +70,8 @@ StyledButton {
     }
 
     StateLayer {
+        id: fabStateLayer
+        paperMode: root.paperActive
         control: root
         disabled: !root.enabled
         stateColor: root.contentColor

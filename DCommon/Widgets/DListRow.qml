@@ -18,9 +18,9 @@ T.Control {
     LayoutMirroring.childrenInherit: true
 
     background: Rectangle {
-        color: Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
-        border.width: Style.layerOutlineWidth
-        border.color: Style.outlineMedium
+        color: Style.macTahoeActive ? Style.macGlassControlFill : Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
+        border.width: Style.macTahoeActive ? (root.firstInGroup ? 1 : 0) : Style.layerOutlineWidth
+        border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
         topLeftRadius: root.firstInGroup ? Style.groupedListOuterRadius : Style.groupedListInnerRadius
         topRightRadius: topLeftRadius
         bottomLeftRadius: root.lastInGroup ? Style.groupedListOuterRadius : Style.groupedListInnerRadius

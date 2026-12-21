@@ -30,8 +30,8 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((root.height - labelMetrics.tightBoundingRect.height) / 2 - baselineOffset - labelMetrics.tightBoundingRect.y)
         width: Math.min(implicitWidth, Math.max(0, root.maximumWidth - Style.spacingS * 2))
-        font.pixelSize: Style.fontSizeSmall
-        font.weight: Style.fontWeightMedium
+        font.pixelSize: Style.macTahoeActive ? 10 : Style.fontSizeSmall
+        font.weight: Style.macTahoeActive ? Font.DemiBold : Style.fontWeightMedium
         color: Style.onPrimary
         wrapMode: Text.NoWrap
         horizontalAlignment: Text.AlignHCenter

@@ -42,9 +42,9 @@ ColumnLayout {
         topRightRadius: Style.groupedListOuterRadius
         bottomLeftRadius: root.expanded ? Style.groupedListInnerRadius : Style.groupedListOuterRadius
         bottomRightRadius: root.expanded ? Style.groupedListInnerRadius : Style.groupedListOuterRadius
-        color: Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
-        border.width: Style.layerOutlineWidth
-        border.color: Style.outlineMedium
+        color: Style.macTahoeActive ? Style.macGlassControlFill : Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
+        border.width: Style.macTahoeActive ? 1 : Style.layerOutlineWidth
+        border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
 
         Behavior on bottomLeftRadius {
             enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None

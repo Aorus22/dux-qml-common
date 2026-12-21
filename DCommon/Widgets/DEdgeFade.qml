@@ -1,59 +1,32 @@
 import QtQuick
-import QtQuick.Window
 import qs.DCommon.Common
-import "../Common/Surface.js" as Surface
 
-// Fading edges for a vertical Flickable, drawn as gradients in the color of the nearest painted
-// ancestor surface. Each strip ramps in with scroll distance like Android's View fading edge.
+// [patch lokal] Gaya macOS: ganti gradien gelap scroll edge dengan hairline
+// separator 1px tipis yang muncul halus hanya saat masih ada konten di atas/bawah.
 Item {
     id: root
 
     required property Flickable target
     property real length: Style.spacingXL
+    property bool bottomEnabled: true
 
-    readonly property var surfaceHost: resolveSurfaceHost()
-    readonly property color color: {
-        const host = surfaceHost;
-        if (!host)
-            return Surface.isFloatingWindow(target) ? Style.floatingWindowSurface : Style.hostSurface;
-        if (host.surfaceColor !== undefined)
-            return host.surfaceColor;
-        if (host.backgroundColor !== undefined)
-            return host.backgroundColor;
-        return host.color;
-    }
-    readonly property color clear: Style.withAlpha(color, 0)
-    readonly property real topStrength: Math.min(1, Math.max(0, (target.contentY - target.originY) / length))
-    readonly property real bottomStrength: Math.min(1, Math.max(0, (target.originY + target.contentHeight - target.height - target.contentY) / length))
-
-    function resolveSurfaceHost() {
-        for (let current = target.parent; current; current = current.parent) {
-            if (current.surfaceColor !== undefined || current.backgroundColor !== undefined)
-                return current;
-            if (current instanceof Rectangle && current.color.a >= 0.5)
-                return current;
-        }
-        const window = root.Window.window;
-        if (window && (window.surfaceColor !== undefined || window.backgroundColor !== undefined))
-            return window;
-        return null;
-    }
+    readonly property color hairlineColor: Style.onSurface_12
+    readonly property bool hasTopContent: (target.contentY - target.originY) > 2
+    readonly property bool hasBottomContent: (target.originY + target.contentHeight - target.height - target.contentY) > 2
 
     Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: root.length
-        opacity: root.topStrength
+        height: 1
+        color: root.hairlineColor
+        opacity: root.hasTopContent ? 1 : 0
         visible: opacity > 0
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: root.color
-            }
-            GradientStop {
-                position: 1
-                color: root.clear
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Style.mediumDuration
+                easing.type: Easing.OutCubic
             }
         }
     }
@@ -62,17 +35,15 @@ Item {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: root.length
-        opacity: root.bottomStrength
+        height: 1
+        color: root.hairlineColor
+        opacity: (root.bottomEnabled && root.hasBottomContent) ? 1 : 0
         visible: opacity > 0
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: root.clear
-            }
-            GradientStop {
-                position: 1
-                color: root.color
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Style.mediumDuration
+                easing.type: Easing.OutCubic
             }
         }
     }
