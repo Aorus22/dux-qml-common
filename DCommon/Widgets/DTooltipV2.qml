@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Item {
     id: root
@@ -183,10 +184,10 @@ Item {
         }
 
         implicitWidth: Math.min(textContent.implicitWidth, Style.tooltipMaxWidth) + leftPadding + rightPadding
-        leftPadding: Style.spacingM
-        rightPadding: Style.spacingM
-        topPadding: Style.spacingS
-        bottomPadding: Style.spacingS
+        leftPadding: DesignSystem.tahoe ? 8 : Style.spacingM
+        rightPadding: DesignSystem.tahoe ? 8 : Style.spacingM
+        topPadding: DesignSystem.tahoe ? 4 : Style.spacingS
+        bottomPadding: DesignSystem.tahoe ? 4 : Style.spacingS
         margins: Style.spacingXS
         closePolicy: Popup.NoAutoClose
         modal: false
@@ -203,8 +204,10 @@ Item {
         }
 
         background: Rectangle {
-            color: Style.tooltipSurface
-            radius: Style.cornerRadiusXS
+            color: DesignSystem.paper ? DesignSystem.popupBg : Style.tooltipSurface
+            radius: DesignSystem.tooltipRadius
+            border.width: DesignSystem.material ? 0 : DesignSystem.borderWidth
+            border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
         }
 
         contentItem: Text {
@@ -214,7 +217,7 @@ Item {
             text: tooltip.text
             font.pixelSize: Style.fontSizeSmall
             font.family: Style.fontFamily
-            color: Style.tooltipText
+            color: DesignSystem.paper ? DesignSystem.textColor : Style.tooltipText
             textFormat: root.multiline ? Text.PlainText : Text.AutoText
             wrapMode: root.multiline ? Text.WrapAnywhere : Text.NoWrap
             maximumLineCount: root.multiline ? 2147483647 : 1

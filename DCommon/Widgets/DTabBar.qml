@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import QtQuick.Shapes
 import "../Common/TabNavigation.js" as TabNavigation
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 T.Control {
     id: tabBar
@@ -18,6 +19,16 @@ T.Control {
     property bool cycleOnTab: false
     property Item nextFocusTarget: null
     property Item previousFocusTarget: null
+
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeTrackBorder: DesignSystem.borderColor
+    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
+    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
+    readonly property color macTahoeActiveText: DesignSystem.textColor
+    readonly property color macTahoeInactiveText: DesignSystem.textMuted
 
     signal tabClicked(int index)
     signal actionTriggered(int index)
@@ -40,6 +51,15 @@ T.Control {
             return;
         }
         event.accepted = TabNavigation.handleKeyEvent(event, tabBar, tabRepeater, I18n.isRtl);
+    }
+
+    Rectangle {
+        visible: (tabBar.macTahoeActive || tabBar.adwaitaActive) && tabRepeater.count > 0
+        anchors.fill: tabRow
+        radius: tabBar.macTahoeActive ? Math.min(height / 2, 18) : DesignSystem.tabRadius
+        color: tabBar.macTahoeTrackFill
+        border.width: tabBar.macTahoeActive ? 1 : 0
+        border.color: tabBar.macTahoeTrackBorder
     }
 
     Row {
@@ -79,11 +99,21 @@ T.Control {
                     tabBar.tabClicked(index);
                 }
                 readonly property real contentWidth: contentCol.implicitWidth
-                radius: Style.cornerRadiusM
+                radius: tabBar.macTahoeActive ? Math.min(height / 2, 16) : (tabBar.adwaitaActive || tabBar.paperActive ? DesignSystem.tabRadius : Style.cornerRadiusM)
 
                 width: tabBar.equalWidthTabs ? Math.max(0, tabBar.width - tabBar.spacing * Math.max(0, tabRepeater.count - 1)) / Math.max(1, tabRepeater.count) : Math.max(contentCol.implicitWidth + Style.spacingXL, Style.tabMinWidth)
                 height: Math.max(tabBar.tabHeight - Style.tabIndicatorHeight, contentCol.implicitHeight + Style.spacingXS * 2)
                 anchors.verticalCenter: tabRow.verticalCenter
+
+                Rectangle {
+                    visible: (tabBar.macTahoeActive || tabBar.adwaitaActive || tabBar.paperActive) && tabItem.isActive
+                    anchors.fill: parent
+                    anchors.margins: tabBar.macTahoeActive ? 3 : 2
+                    radius: tabBar.macTahoeActive ? Math.min(height / 2, 14) : Math.max(0, DesignSystem.tabRadius - 2)
+                    color: tabBar.paperActive ? DesignSystem.selectedFill : (tabBar.adwaitaActive ? DesignSystem.controlFillPressed : tabBar.macTahoeActiveFill)
+                    border.width: tabBar.macTahoeActive ? 1 : (tabBar.paperActive ? DesignSystem.borderWidth : 0)
+                    border.color: tabBar.paperActive ? DesignSystem.borderStrong : tabBar.macTahoeActiveBorder
+                }
 
                 Column {
                     id: contentCol
@@ -95,7 +125,7 @@ T.Control {
                         name: modelData.icon || ""
                         anchors.horizontalCenter: parent.horizontalCenter
                         size: Style.iconSize
-                        color: tabItem.isActive ? Style.primary : Style.onSurfaceVariant
+                        color: tabBar.macTahoeActive ? (tabItem.isActive ? tabBar.macTahoeActiveText : tabBar.macTahoeInactiveText) : (tabItem.isActive ? Style.primary : Style.onSurfaceVariant)
                         filled: tabItem.isActive
                         visible: hasIcon
 
@@ -112,7 +142,7 @@ T.Control {
                         text: modelData.text || ""
                         anchors.horizontalCenter: parent.horizontalCenter
                         font.pixelSize: Style.fontSizeMedium
-                        color: tabItem.isActive ? Style.primary : Style.onSurfaceVariant
+                        color: tabBar.macTahoeActive ? (tabItem.isActive ? tabBar.macTahoeActiveText : tabBar.macTahoeInactiveText) : (tabItem.isActive ? Style.primary : Style.onSurfaceVariant)
                         font.weight: Style.fontWeightMedium
                         visible: hasText
 
@@ -146,8 +176,8 @@ T.Control {
         width: parent.width
         height: Style.dividerWidth
         anchors.bottom: parent.bottom
-        color: Style.outlineVariant
-        visible: tabBar.showDivider
+        color: DesignSystem.dividerColor
+        visible: tabBar.showDivider && DesignSystem.material
     }
 
     Shape {
@@ -165,6 +195,7 @@ T.Control {
         x: leftX
         width: Math.max(0, rightX - leftX)
         visible: false
+        opacity: DesignSystem.material ? 1 : 0
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {

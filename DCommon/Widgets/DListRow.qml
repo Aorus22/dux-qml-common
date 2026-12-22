@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 T.Control {
     id: root
@@ -10,7 +11,7 @@ T.Control {
     readonly property color contentColor: enabled ? Style.onSurface : Style.onSurface_38
     readonly property color supportingContentColor: enabled ? Style.onSurfaceVariant : Style.onSurface_38
 
-    implicitHeight: Style.listItemHeight
+    implicitHeight: DesignSystem.material ? Style.listItemHeight : DesignSystem.listItemHeight
     focusPolicy: Qt.NoFocus
     hoverEnabled: false
     Accessible.role: Accessible.ListItem
@@ -18,12 +19,21 @@ T.Control {
     LayoutMirroring.childrenInherit: true
 
     background: Rectangle {
-        color: Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
-        border.width: Style.layerOutlineWidth
-        border.color: Style.outlineMedium
-        topLeftRadius: root.firstInGroup ? Style.groupedListOuterRadius : Style.groupedListInnerRadius
+        color: DesignSystem.material ? Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root)) : DesignSystem.cardBg
+        border.width: DesignSystem.material ? Style.layerOutlineWidth : (DesignSystem.paper ? DesignSystem.borderWidth : (root.firstInGroup ? DesignSystem.borderWidth : 0))
+        border.color: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
+        topLeftRadius: root.firstInGroup ? DesignSystem.groupedListOuterRadius : DesignSystem.groupedListInnerRadius
         topRightRadius: topLeftRadius
-        bottomLeftRadius: root.lastInGroup ? Style.groupedListOuterRadius : Style.groupedListInnerRadius
+        bottomLeftRadius: root.lastInGroup ? DesignSystem.groupedListOuterRadius : DesignSystem.groupedListInnerRadius
         bottomRightRadius: bottomLeftRadius
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: DesignSystem.dividerWidth
+            visible: DesignSystem.groupedListDivider && !root.lastInGroup
+            color: DesignSystem.dividerColor
+        }
     }
 }

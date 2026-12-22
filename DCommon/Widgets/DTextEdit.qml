@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledRect {
     id: root
@@ -19,14 +20,14 @@ StyledRect {
     property color leftIconColor: Style.onSurfaceVariant
     property color leftIconFocusedColor: Style.primary
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: Style.chipSurface
-    property color focusedBorderColor: Style.primary
-    property color normalBorderColor: Style.outlineVariant
+    property color backgroundColor: DesignSystem.material ? Style.chipSurface : DesignSystem.fieldBg
+    property color focusedBorderColor: DesignSystem.focusedBorderColor
+    property color normalBorderColor: DesignSystem.material ? Style.outlineVariant : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
     property color placeholderColor: Style.onSurfaceVariant
     property bool hidePlaceholderOnFocus: true
-    property real borderWidth: Style.outlineWidth
-    property real focusedBorderWidth: Style.outlineWidthFocused
-    property real cornerRadius: Style.cornerRadiusXS
+    property real borderWidth: DesignSystem.material ? Style.outlineWidth : DesignSystem.borderWidth
+    property real focusedBorderWidth: DesignSystem.material ? Style.outlineWidthFocused : DesignSystem.focusedBorderWidth
+    property real cornerRadius: DesignSystem.tahoe ? 10 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.fieldRadius : Style.cornerRadiusXS)
     property real topPadding: Style.spacingS
     property real bottomPadding: Style.spacingS
     property var keyForwardTargets: []

@@ -12,6 +12,7 @@ Singleton {
     id: root
 
     readonly property bool isLightMode: false
+    property string designStyle: ""
 
     property color primary: "#D0BCFF"
     readonly property color contrastDark: "#000000"

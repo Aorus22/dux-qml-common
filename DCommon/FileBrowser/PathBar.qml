@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 import "PathCompletion.js" as PathCompletion
 
@@ -14,6 +15,7 @@ FocusScope {
     property bool editing: false
     property bool editable: true
     property bool flat: false
+    readonly property real trailWidth: pills.width + strip.inset * 2
     signal editRequested
     property bool jumpMode: false
     property bool connecting: false
@@ -360,7 +362,9 @@ FocusScope {
         anchors.fill: parent
         visible: !bar.editing && !bar.connecting
         radius: FileBrowserMetrics.pathPillRadius
-        color: Style.macTahoeActive ? "transparent" : Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar))
+        color: bar.flat || DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? "transparent" : (DesignSystem.material ? Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar)) : DesignSystem.fieldBg)
+        border.width: bar.flat || DesignSystem.material || (DesignSystem.tahoe && !DesignSystem.hasExplicitStyle) ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
+        border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
 
         Rectangle {
             anchors.fill: parent
@@ -431,7 +435,7 @@ FocusScope {
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: segment.index > 0
-                            text: "/"
+                            text: bar.flat && DesignSystem.tahoe ? (I18n.isRtl ? "‹" : "›") : "/"
                             color: Style.outline
                             font.pixelSize: Style.fontSizeMedium
                         }

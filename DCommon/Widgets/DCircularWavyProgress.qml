@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Item {
     id: root
@@ -37,6 +38,8 @@ Item {
         return isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
     }
     readonly property real targetAmplitude: {
+        if (!DesignSystem.material)
+            return 0;
         const v = indeterminate ? indeterminateAmplitude : amplitudeFunction(clampedProgress);
         return Math.max(0, Math.min(1, v));
     }

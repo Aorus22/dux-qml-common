@@ -22,6 +22,8 @@ MouseArea {
     property bool enableRipple: Style.enableRippleEffects
     property int transitionDuration: Style.shorterDuration
     property var transitionCurve: Style.expressiveCurves.standardDecel
+    property bool paperMode: false
+    readonly property alias stateAlpha: stateRect.stateAlpha
 
     readonly property bool isPressed: control ? control.down : pressed
     // the held ripple is the pressed layer whenever it can draw
@@ -84,6 +86,7 @@ MouseArea {
         property real stateAlpha: root.stateOpacity
 
         anchors.fill: parent
+        opacity: root.paperMode ? 0 : 1
         radius: root.cornerRadius
         topLeftRadius: root.topLeftRadius
         topRightRadius: root.topRightRadius
@@ -102,6 +105,7 @@ MouseArea {
 
     DRipple {
         id: rippleLayer
+        visible: !root.paperMode
         anchors.fill: parent
         rippleColor: root.stateColor
         cornerRadius: root.cornerRadius

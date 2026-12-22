@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import "../Common/Contrast.js" as Contrast
 
 StyledButton {
@@ -28,10 +29,15 @@ StyledButton {
         stateLayer.showTooltip();
     }
 
+    readonly property bool tahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+
+    paperSuppressSurface: paperActive
     implicitWidth: buttonSize
     implicitHeight: buttonSize
-    radius: Style.buttonRadius(width, height, buttonSize, pressed, circular)
-    color: Style.macTahoeActive ? "transparent" : (enabled || backgroundColor.a === 0 ? backgroundColor : Style.onSurface_10)
+    radius: tahoeActive ? (Math.min(width, height) / 2) : (adwaitaActive && !circular ? DesignSystem.controlRadius : Style.buttonRadius(width, height, buttonSize, pressed, circular))
+    color: tahoeActive && !DesignSystem.hasExplicitStyle ? "transparent" : (enabled || backgroundColor.a === 0 ? backgroundColor : Style.onSurface_10)
     border.width: 0
     border.color: "transparent"
     Accessible.role: Accessible.Button
@@ -43,6 +49,18 @@ StyledButton {
             duration: root.shapeDuration
             easing.bezierCurve: root.shapeCurve
         }
+    }
+
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: root.circular
+        fillColor: root.color
+        outlined: root.border.width > 0
+        stateColor: root.stateColor
+        stateAlpha: stateLayer.stateAlpha
+        seed: (root.iconName?.length ?? 0) * 5 + 3
     }
 
     FocusRing {
@@ -62,6 +80,7 @@ StyledButton {
 
     StateLayer {
         id: stateLayer
+        paperMode: root.paperActive
         control: root
         disabled: !root.enabled
         stateColor: root.stateColor

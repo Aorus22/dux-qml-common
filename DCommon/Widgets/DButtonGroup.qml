@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import Quickshell
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Row {
     id: root
@@ -48,15 +49,23 @@ Row {
             return -1;
         return (maximumWidth - spacing * (count - 1)) / count - Style.spacingXS;
     }
-    readonly property real outerRadius: Style.pillControls ? Style.fullRadius(buttonHeight, buttonHeight) : Style.cornerRadiusL
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
+    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
+    readonly property color macTahoeActiveText: DesignSystem.textColor
+    readonly property color macTahoeInactiveText: DesignSystem.textMuted
+    readonly property real outerRadius: macTahoeActive ? (buttonHeight / 2) : (adwaitaActive || paperActive ? DesignSystem.controlRadius : (Style.pillControls ? Style.fullRadius(buttonHeight, buttonHeight) : Style.cornerRadiusL))
     // Separate whole buttons when selection no longer changes their shape.
-    readonly property real innerRadius: Style.pillControls ? Math.min(Style.innerRadius("s"), outerRadius) : outerRadius
-    readonly property real pressedInnerRadius: Math.min(Style.innerRadius("xs"), outerRadius)
+    readonly property real innerRadius: (macTahoeActive || adwaitaActive || paperActive) ? 0 : (Style.pillControls ? Math.min(Style.innerRadius("s"), outerRadius) : outerRadius)
+    readonly property real pressedInnerRadius: (macTahoeActive || adwaitaActive || paperActive) ? 0 : Math.min(Style.innerRadius("xs"), outerRadius)
 
     signal selectionChanged(int index, bool selected)
     signal animationCompleted
 
-    spacing: Style.pillControls ? Style.groupedListGap : Style.spacingXS
+    spacing: (macTahoeActive || adwaitaActive || paperActive) ? 0 : (Style.pillControls ? Style.groupedListGap : Style.spacingXS)
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -170,12 +179,12 @@ Row {
             property bool visualLast: index === repeater.count - 1
             property bool prevSelected: index > 0 ? root.isSelected(index - 1) : false
             property bool nextSelected: index < repeater.count - 1 ? root.isSelected(index + 1) : false
-            readonly property real joinRadius: !Style.shapeMorph ? root.innerRadius : (pressed ? root.pressedInnerRadius : (selected ? root.outerRadius : root.innerRadius))
+            readonly property real joinRadius: (root.macTahoeActive || root.adwaitaActive || root.paperActive) ? 0 : (!Style.shapeMorph ? root.innerRadius : (pressed ? root.pressedInnerRadius : (selected ? root.outerRadius : root.innerRadius)))
             readonly property real leftRadius: visualFirst ? root.outerRadius : joinRadius
             readonly property real rightRadius: visualLast ? root.outerRadius : joinRadius
-            readonly property color contentColor: !root.enabled ? Style.onSurface_38 : (selected ? root.selectedContentColor : root.unselectedContentColor)
+            readonly property color contentColor: !root.enabled ? Style.onSurface_38 : (root.macTahoeActive ? (selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (root.adwaitaActive ? Style.onSurface : (root.paperActive ? (selected ? Style.onPrimary : Style.onSurface) : (selected ? root.selectedContentColor : root.unselectedContentColor))))
 
-            readonly property bool showsCheck: root.checkEnabled && !root.iconOnly && selected
+            readonly property bool showsCheck: !root.macTahoeActive && !root.adwaitaActive && !root.paperActive && root.checkEnabled && !root.iconOnly && selected
             readonly property bool hasOptionIcon: typeof modelData === "object" && !!modelData.icon
             readonly property bool showsLabel: !hasOptionIcon || (root.labelOnlySelected ? selected : !root.iconOnly)
             // The content items' visible is the effective one, false while the group sits in a hidden parent, so widths derive from the conditions
@@ -200,9 +209,18 @@ Row {
             width: baseWidth
             height: root.buttonHeight
 
-            color: !root.enabled ? Style.onSurface_10 : (selected ? root.selectedColor : root.unselectedColor)
-            border.color: "transparent"
-            border.width: 0
+            color: !root.enabled ? Style.onSurface_10 : (root.macTahoeActive ? root.macTahoeTrackFill : (root.adwaitaActive ? (selected ? DesignSystem.controlFillPressed : DesignSystem.controlFill) : (root.paperActive ? (selected ? Style.primary : DesignSystem.cardBg) : (selected ? root.selectedColor : root.unselectedColor))))
+            border.color: root.paperActive ? DesignSystem.borderStrong : (root.adwaitaActive ? DesignSystem.borderColor : "transparent")
+            border.width: root.paperActive ? DesignSystem.borderWidth : (root.adwaitaActive ? 1 : 0)
+            Rectangle {
+                visible: root.macTahoeActive && segment.selected
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: height / 2
+                color: root.macTahoeActiveFill
+                border.width: 1
+                border.color: root.macTahoeActiveBorder
+            }
 
             topLeftRadius: mirrored ? rightRadius : leftRadius
             bottomLeftRadius: mirrored ? rightRadius : leftRadius

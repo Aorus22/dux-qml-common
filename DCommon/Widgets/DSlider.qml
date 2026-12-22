@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell.Widgets
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Controls.Control {
     id: slider
@@ -49,8 +50,13 @@ Controls.Control {
     property int decimals: 0
     property bool alwaysShowValue: false
     property string size: "s"
-    readonly property real handleWidth: Style.sliderHandleWidth
-    readonly property real pressedHandleWidth: Style.sliderHandleWidthPressed
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool compactTrackStyle: macTahoeActive || adwaitaActive || paperActive
+    readonly property bool macTahoeCapsuleSlider: macTahoeActive && (insetIcon !== "" || size === "l" || size === "xl")
+    readonly property real handleWidth: compactTrackStyle ? (macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth) : Style.sliderHandleWidth
+    readonly property real pressedHandleWidth: compactTrackStyle ? handleWidth : Style.sliderHandleWidthPressed
     readonly property bool containsMouse: sliderMouseArea.containsMouse
     readonly property var focusTargets: [startIconLoader.action, insetAction.enabled ? insetAction : null, slider, endIconLoader.action].filter(item => item && item.enabled)
 
@@ -97,6 +103,8 @@ Controls.Control {
         }
     }
     property real trackHeight: {
+        if (compactTrackStyle && !macTahoeCapsuleSlider)
+            return DesignSystem.sliderTrackHeight;
         switch (size) {
         case "s":
             return Style.sliderTrackHeightS;
@@ -111,6 +119,8 @@ Controls.Control {
         }
     }
     property real handleHeight: {
+        if (compactTrackStyle && !macTahoeCapsuleSlider)
+            return DesignSystem.sliderHandleHeight;
         switch (size) {
         case "s":
             return Style.sliderHandleHeightS;
@@ -409,14 +419,16 @@ Controls.Control {
 
             StyledRect {
                 id: sliderHandle
+                z: slider.compactTrackStyle ? 2 : 0
 
                 width: sliderMouseArea.pressed ? slider.pressedHandleWidth : slider.handleWidth
-                height: slider.handleHeight
+                height: slider.compactTrackStyle ? width : slider.handleHeight
                 radius: Style.fullRadius(width, height)
                 x: sliderTrack.handleLeft
                 anchors.verticalCenter: parent.verticalCenter
-                color: slider.enabled ? slider.fillColor : Style.onSurface_38
-                border.width: 0
+                color: slider.macTahoeActive ? "#ffffff" : (slider.adwaitaActive ? (DesignSystem.dark ? Style.withAlpha(Style.onSurface, 0.92) : "#ffffff") : (slider.paperActive ? DesignSystem.cardBg : (slider.enabled ? slider.fillColor : Style.onSurface_38)))
+                border.width: slider.paperActive ? DesignSystem.borderWidth : (slider.compactTrackStyle ? 1 : 0)
+                border.color: slider.paperActive ? DesignSystem.borderStrong : (slider.compactTrackStyle ? Style.withAlpha(Style.onSurface, 0.18) : "transparent")
 
                 Behavior on width {
                     enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 Rectangle {
@@ -13,16 +14,16 @@ Rectangle {
 
     implicitWidth: Math.max(Math.ceil(label.reservedWidth) + Style.spacingS * 2, implicitHeight)
     implicitHeight: Math.round(label.font.pixelSize * 2)
-    radius: Style.cornerRadiusXS
-    color: Style.outlineVariant
+    radius: DesignSystem.paper ? 4 : (DesignSystem.adwaita ? 6 : Style.cornerRadiusXS)
+    color: DesignSystem.paper ? DesignSystem.borderStrong : Style.outlineVariant
 
     Rectangle {
         anchors.fill: parent
         anchors.bottomMargin: root.bevelDepth
         radius: root.radius
-        color: Style.chipSurface
-        border.width: Style.outlineWidth
-        border.color: Style.outlineVariant
+        color: DesignSystem.material ? Style.chipSurface : DesignSystem.cardBg
+        border.width: DesignSystem.material ? Style.outlineWidth : DesignSystem.borderWidth
+        border.color: DesignSystem.material ? Style.outlineVariant : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
 
         NumericText {
             id: label

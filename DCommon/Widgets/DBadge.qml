@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Rectangle {
     id: root
@@ -13,8 +14,10 @@ Rectangle {
     implicitWidth: text ? Math.min(maximumWidth, Math.max(implicitHeight, Math.ceil(label.implicitWidth) + Style.spacingS * 2)) : implicitHeight
     implicitHeight: text ? Math.max(Style.spacingL + Style.spacingXS, Math.ceil(labelMetrics.tightBoundingRect.height) + Style.spacingXS * 2) : Style.spacingXS + Style.spacingXXS
     baselineOffset: label.y + label.baselineOffset
-    radius: height / 2
-    color: Style.primary
+    radius: DesignSystem.paper ? DesignSystem.badgeRadius : height / 2
+    color: DesignSystem.paper ? DesignSystem.cardBg : Style.primary
+    border.width: DesignSystem.paper ? 1 : 0
+    border.color: DesignSystem.paper ? DesignSystem.borderStrong : "transparent"
     Accessible.role: Accessible.StaticText
     Accessible.name: text
 
@@ -30,9 +33,9 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((root.height - labelMetrics.tightBoundingRect.height) / 2 - baselineOffset - labelMetrics.tightBoundingRect.y)
         width: Math.min(implicitWidth, Math.max(0, root.maximumWidth - Style.spacingS * 2))
-        font.pixelSize: Style.fontSizeSmall
-        font.weight: Style.fontWeightMedium
-        color: Style.onPrimary
+        font.pixelSize: DesignSystem.tahoe ? 10 : Style.fontSizeSmall
+        font.weight: DesignSystem.tahoe || DesignSystem.adwaita || DesignSystem.paper ? Font.Bold : Style.fontWeightMedium
+        color: DesignSystem.paper ? Style.onSurface : Style.onPrimary
         wrapMode: Text.NoWrap
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignTop

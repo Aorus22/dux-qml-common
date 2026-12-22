@@ -1,17 +1,18 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Item {
     id: root
 
     required property var controls
     property string title: ""
-    property real titleFontSize: Style.fontSizeLarge
-    property int titleWeight: Style.fontWeightMedium
-    property int titleAlignment: Text.AlignHCenter
+    property real titleFontSize: DesignSystem.material ? Style.fontSizeLarge : DesignSystem.fontSizeHeader
+    property int titleWeight: DesignSystem.material ? Style.fontWeightMedium : DesignSystem.headerFontWeight
+    property int titleAlignment: DesignSystem.titleAlignment
     property bool wrapTitle: false
     property real horizontalPadding: -1
-    property real verticalPadding: Style.windowInset
+    property real verticalPadding: DesignSystem.tahoe ? 8 : (DesignSystem.adwaita ? 10 : Style.windowInset)
     property bool showDivider: false // !TODO: plugin compat, the header no longer draws a divider
     property string subtitle: ""
     property string iconName: "" // !TODO: plugin compat, the header no longer draws an icon
@@ -35,9 +36,27 @@ Item {
     LayoutMirroring.childrenInherit: true
 
     component WindowButton: DActionButton {
-        buttonSize: Style.buttonHeightXS
-        iconSize: Style.iconSizeSmall
+        buttonSize: DesignSystem.material ? Style.buttonHeightXS : Math.max(DesignSystem.windowButtonSize, 24)
+        iconSize: DesignSystem.tahoe ? 11 : Style.iconSizeSmall
         iconColor: Style.onSurfaceVariant
+        backgroundColor: DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.paper ? DesignSystem.cardBg : "transparent")
+        border.width: DesignSystem.paper ? 1 : 0
+        border.color: DesignSystem.paper ? DesignSystem.borderColor : "transparent"
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: DesignSystem.adwaita || DesignSystem.paper
+        color: DesignSystem.headerBg
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: DesignSystem.dividerWidth
+        visible: DesignSystem.paper
+        color: DesignSystem.dividerColor
     }
 
     MouseArea {
@@ -116,8 +135,8 @@ Item {
             visible: !root.compositorDecorated
             enabled: root.closeEnabled
             iconName: "close"
-            backgroundColor: Style.secondaryContainer
-            iconColor: Style.onSecondaryContainer
+            backgroundColor: DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.tahoe ? Qt.rgba(1, 0.37, 0.34, 0.92) : (DesignSystem.paper ? DesignSystem.cardBg : Style.secondaryContainer))
+            iconColor: DesignSystem.tahoe ? Qt.rgba(0, 0, 0, 0.72) : (DesignSystem.adwaita || DesignSystem.paper ? Style.onSurface : Style.onSecondaryContainer)
             tooltipText: root.closeTooltipText || null
             Accessible.name: root.closeTooltipText || I18n.tr("Close")
             onClicked: root.closeRequested()

@@ -13,6 +13,7 @@ FocusScope {
     property var backend: Host.files
     property bool showSidebar: true
     property bool showNavigation: true
+    property Item pathHost: null
     property bool showPathBar: true
     property bool showHidden: false
     property var filters: []
@@ -380,64 +381,73 @@ FocusScope {
                 onDropped: drop => root.itemsDropped(root.directory.path, drop)
             }
 
-            PathBar {
-                id: pathBar
+            Item {
+                id: pathRow
+                parent: root.pathHost ?? pane
+                width: root.pathHost ? Math.min(parent.width, pathBar.editing ? parent.width : pathBar.trailWidth + pathBarTrailingLoader.width + FileBrowserMetrics.contentSpacing * 2) : parent.width
+                height: pathBar.height
+                x: 0
+                y: root.pathHost ? (parent.height - height) / 2 : root.paneMargin
 
-                visible: root.showPathBar
-                height: visible ? implicitHeight : 0
-                readonly property bool trailingShown: pathBarTrailingLoader.visible && pathBarTrailingLoader.width > 0
+                PathBar {
+                    id: pathBar
+                    flat: root.pathHost !== null
 
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: trailingShown ? pathBarTrailingLoader.left : parent.right
-                anchors.topMargin: root.paneMargin
-                anchors.leftMargin: root.paneMarginHorizontal
-                anchors.rightMargin: trailingShown ? FileBrowserMetrics.contentSpacing : root.paneMarginHorizontal
-                path: root.path
-                homePath: root.homePath
-                chipColor: root.chipColor
-                folderJump: root.folderJump
-                backend: root.backend
-                dropEnabled: root.dropEnabled
-                onEditingFinished: root.focusBody()
-                onTabRequested: target => root.tabRequested(target)
-                onItemsDropped: (dest, drop) => root.itemsDropped(dest, drop)
-                onMenuRequested: (target, pointX, pointY) => {
-                    root.focusRequested();
-                    const point = pathBar.mapToItem(root, pointX, pointY);
-                    root.pathMenuRequested(target, point.x, point.y);
+                    visible: root.showPathBar
+                    height: visible ? implicitHeight : 0
+                    readonly property bool trailingShown: pathBarTrailingLoader.visible && pathBarTrailingLoader.width > 0
+
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: trailingShown ? pathBarTrailingLoader.left : parent.right
+                    anchors.leftMargin: root.pathHost ? 0 : root.paneMarginHorizontal
+                    anchors.rightMargin: trailingShown ? FileBrowserMetrics.contentSpacing : root.paneMarginHorizontal
+                    path: root.path
+                    homePath: root.homePath
+                    chipColor: root.chipColor
+                    folderJump: root.folderJump
+                    backend: root.backend
+                    dropEnabled: root.dropEnabled
+                    onEditingFinished: root.focusBody()
+                    onTabRequested: target => root.tabRequested(target)
+                    onItemsDropped: (dest, drop) => root.itemsDropped(dest, drop)
+                    onMenuRequested: (target, pointX, pointY) => {
+                        root.focusRequested();
+                        const point = pathBar.mapToItem(root, pointX, pointY);
+                        root.pathMenuRequested(target, point.x, point.y);
+                    }
+                    onNavigated: target => {
+                        root.focusRequested();
+                        root.navigate(target);
+                    }
+                    onRevealRequested: targets => {
+                        root.focusRequested();
+                        root.reveal(targets);
+                    }
+                    onLocationRequested: location => root.locationRequested(location)
+                    onLocationCancelled: root.locationCancelled()
                 }
-                onNavigated: target => {
-                    root.focusRequested();
-                    root.navigate(target);
-                }
-                onRevealRequested: targets => {
-                    root.focusRequested();
-                    root.reveal(targets);
-                }
-                onLocationRequested: location => root.locationRequested(location)
-                onLocationCancelled: root.locationCancelled()
-            }
 
-            Loader {
-                id: pathBarTrailingLoader
+                Loader {
+                    id: pathBarTrailingLoader
 
-                anchors.right: parent.right
-                anchors.rightMargin: root.paneMarginHorizontal
-                anchors.verticalCenter: pathBar.verticalCenter
-                active: root.pathBarTrailing !== null
-                visible: !root.editingPath
-                sourceComponent: root.pathBarTrailing
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pathHost ? 0 : root.paneMarginHorizontal
+                    anchors.verticalCenter: pathBar.verticalCenter
+                    active: root.pathBarTrailing !== null
+                    visible: !root.editingPath && (!root.pathHost || root.pathHost.width > pathBar.trailWidth + width + FileBrowserMetrics.contentSpacing * 2)
+                    sourceComponent: root.pathBarTrailing
+                }
             }
 
             FileViewBody {
                 id: viewBody
 
-                anchors.top: pathBar.bottom
+                anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.topMargin: root.paneMargin
+                anchors.topMargin: root.paneMargin + (root.pathHost ? 0 : pathRow.height + root.paneMargin)
                 anchors.bottomMargin: root.paneMargin
                 anchors.leftMargin: root.paneMarginHorizontal
                 anchors.rightMargin: root.paneMarginHorizontal + drawer.width

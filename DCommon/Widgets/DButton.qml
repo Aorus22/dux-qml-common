@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledButton {
     id: root
@@ -14,10 +15,15 @@ StyledButton {
     property string variant: "filled"
     property bool danger: false
     readonly property bool hasContainer: variant === "filled" || variant === "tonal"
+    readonly property bool tahoeActive: DesignSystem.tahoe
+    readonly property bool tahoeSemantic: DesignSystem.tahoeSemantic
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool tahoeNeutralPill: tahoeActive && tahoeSemantic && hasContainer && variant !== "filled"
     property color backgroundColor: {
         switch (variant) {
         case "tonal":
-            return danger ? Style.errorContainer : (Style.macTahoeActive ? (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10)) : Style.secondaryContainer);
+            return danger ? Style.errorContainer : (tahoeActive || adwaitaActive ? DesignSystem.controlFill : Style.secondaryContainer);
         case "outlined":
         case "text":
             return "transparent";
@@ -35,8 +41,8 @@ StyledButton {
         return danger ? Style.onError : Style.buttonText;
     }
     property color focusRingColor: Style.focusRingColor
-    property int buttonHeight: Style.buttonHeightS
-    readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : Style.fontSizeMedium
+    property int buttonHeight: DesignSystem.material ? Style.buttonHeightS : DesignSystem.buttonHeightS
+    readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : (DesignSystem.tahoe ? DesignSystem.fontSizeBody : Style.fontSizeMedium)
     horizontalPadding: {
         if (buttonHeight <= Style.buttonHeightXS)
             return Style.spacingM;
@@ -58,13 +64,26 @@ StyledButton {
     readonly property real restRadius: Style.buttonRadius(width, height, buttonHeight, false, shape === "round")
     readonly property real pressedRadius: Style.buttonRadius(width, height, buttonHeight, true, shape === "round")
     property real pressProgress: pressed ? 1 : 0
-    radius: restRadius + (pressedRadius - restRadius) * pressProgress
-    color: enabled || !hasContainer ? backgroundColor : Style.onSurface_10
-    border.width: Style.macTahoeActive ? ((variant === "outlined" || variant === "tonal") ? 1 : 0) : (variant === "outlined" ? Style.outlineWidth : 0)
-    border.color: (Style.macTahoeActive && variant === "tonal") ? (Style.isLightMode ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16)) : (enabled ? Style.outlineVariant : Style.onSurface_12)
+    paperSuppressSurface: paperActive
+    radius: tahoeActive ? (height / 2) : (adwaitaActive ? (shape === "round" && width <= height * 1.15 ? height / 2 : DesignSystem.controlRadius) : (paperActive ? DesignSystem.controlRadius : (restRadius + (pressedRadius - restRadius) * pressProgress)))
+    color: !enabled && hasContainer ? Style.onSurface_10 : (tahoeNeutralPill ? DesignSystem.controlFill : backgroundColor)
+    border.width: tahoeNeutralPill ? 1 : (tahoeActive && (variant === "outlined" || variant === "tonal") ? 1 : (variant === "outlined" ? (paperActive ? DesignSystem.borderWidth : Style.outlineWidth) : 0))
+    border.color: tahoeNeutralPill || (tahoeActive && variant === "tonal") ? DesignSystem.borderColor : (paperActive ? DesignSystem.borderStrong : (enabled ? Style.outlineVariant : Style.onSurface_12))
     scale: (enableScaleAnimation && pressed) ? Style.pressScale : 1.0
     Accessible.role: Accessible.Button
     Accessible.name: text || tooltipText || iconName
+
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: root.shape === "round" && root.width <= root.height * 1.15
+        fillColor: root.color
+        outlined: root.variant === "outlined" || root.border.width > 0
+        stateColor: root.textColor
+        stateAlpha: stateLayer.stateAlpha
+        seed: (root.text?.length ?? 0) + (root.iconName?.length ?? 0) * 3
+    }
 
     FocusRing {
         visible: root.visualFocus
@@ -90,6 +109,7 @@ StyledButton {
 
     StateLayer {
         id: stateLayer
+        paperMode: root.paperActive
         control: root
         enabled: root.enabled
         disabled: !root.enabled
@@ -109,7 +129,7 @@ StyledButton {
         sourceComponent: StyledText {
             text: root.reserveText
             font.pixelSize: root.labelSize
-            font.weight: Style.fontWeightMedium
+            font.weight: DesignSystem.controlFontWeight
             wrapMode: Text.NoWrap
         }
     }
@@ -158,7 +178,7 @@ StyledButton {
             elide: root.wrapText ? Text.ElideNone : Text.ElideRight
             text: root.text
             font.pixelSize: root.labelSize
-            font.weight: Style.fontWeightMedium
+            font.weight: DesignSystem.controlFontWeight
             color: root.contentColor
             anchors.verticalCenter: parent.verticalCenter
         }

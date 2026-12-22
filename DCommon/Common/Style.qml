@@ -6,6 +6,7 @@ import "Shape.js" as Shape
 import "Surface.js" as Surface
 import "Contrast.js" as Contrast
 import "Accents.js" as Accents
+import "DesignTokens.js" as DesignTokens
 import Quickshell
 
 Singleton {
@@ -37,6 +38,8 @@ Singleton {
     property var settings: null
 
     readonly property bool isLightMode: theme?.isLightMode ?? false
+    readonly property bool hasExplicitDesignStyle: DesignTokens.isKnownStyle(theme?.designStyle)
+    readonly property string designStyle: DesignTokens.normalizeStyle(theme?.designStyle, false, Boolean(theme?.macTahoeActive ?? false))
 
     readonly property color primary: theme?.primary ?? "#D0BCFF"
     readonly property color contrastDark: theme?.contrastDark ?? "#000000"
@@ -221,7 +224,7 @@ Singleton {
     }
     readonly property real cornerRadius: cornerRadiusM
     // [patch lokal] dfiles macos tahoe
-    readonly property bool macTahoeActive: Boolean(theme?.macTahoeActive ?? false)
+    readonly property bool macTahoeActive: hasExplicitDesignStyle ? (designStyle === "tahoe") : Boolean(theme?.macTahoeActive ?? false)
     readonly property real cornerRadiusXXS: macTahoeActive ? 4 : (theme?.cornerRadiusXXS ?? Shape.radius("xxs", shapeScale, fixedRadius))
     readonly property real cornerRadiusXS: macTahoeActive ? 6 : (theme?.cornerRadiusXS ?? Shape.radius("xs", shapeScale, fixedRadius))
     readonly property real cornerRadiusS: macTahoeActive ? 8 : (theme?.cornerRadiusS ?? Shape.radius("s", shapeScale, fixedRadius))
@@ -235,8 +238,8 @@ Singleton {
     readonly property real cornerRadiusSmall: cornerRadiusS
     readonly property real cornerRadiusLarge: cornerRadiusL
     readonly property real windowRadius: theme?.windowRadius ?? cornerRadiusL
-    readonly property bool shapeMorph: macTahoeActive ? false : (theme?.shapeMorph ?? true)
-    readonly property bool pillControls: macTahoeActive ? false : (theme?.pillControls ?? true)
+    readonly property bool shapeMorph: hasExplicitDesignStyle ? DesignTokens.metrics(designStyle).shapeMorph : (macTahoeActive ? false : (theme?.shapeMorph ?? true))
+    readonly property bool pillControls: hasExplicitDesignStyle ? DesignTokens.metrics(designStyle).pillControls : (macTahoeActive ? false : (theme?.pillControls ?? true))
 
     function iconRasterSize(size) {
         return Math.max(32, Math.ceil(size / 16) * 16);
@@ -564,7 +567,7 @@ Singleton {
     }
     readonly property int blurBorderWidth: (settings?.blurBorderEnabled ?? false) ? 1 : 0
 
-    readonly property bool enableRippleEffects: false
+    readonly property bool enableRippleEffects: hasExplicitDesignStyle ? DesignTokens.metrics(designStyle).enableRipples : false
     readonly property bool popoutElevationEnabled: settings?.popoutElevationEnabled ?? true
     readonly property bool scrollbarsEnabled: settings?.scrollbarsEnabled ?? true
     readonly property int textRenderType: settings?.textRenderType ?? Style.TextRenderType.Qt

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Widgets
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 FocusScope {
     id: card
@@ -39,13 +40,13 @@ FocusScope {
     readonly property color surfaceColor: toneColors.surfaceColor
     property bool showFocusRing: true
     property bool clipContent: false
-    property real restRadius: Style.cornerRadiusM
+    property real restRadius: DesignSystem.cardRadius
     property real bodyRadius: restRadius
 
-    radius: bodyRadius
-    color: surfaceColor
-    border.width: Style.layerOutlineWidth
-    border.color: Style.outlineMedium
+    radius: DesignSystem.material ? bodyRadius : DesignSystem.cardRadius
+    color: DesignSystem.material ? surfaceColor : (tinted ? surfaceColor : DesignSystem.cardBg)
+    border.width: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+    border.color: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
     activeFocusOnTab: acceptsInput
     Accessible.role: Accessible.Pane
     Accessible.name: title
@@ -68,6 +69,17 @@ FocusScope {
             duration: Style.expressiveDurations.expressiveFastSpatial
             easing.bezierCurve: Style.expressiveCurves.expressiveFastSpatial
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.leftMargin: DesignSystem.shadowOffsetX
+        anchors.topMargin: DesignSystem.shadowOffsetY
+        anchors.rightMargin: -DesignSystem.shadowOffsetX
+        anchors.bottomMargin: -DesignSystem.shadowOffsetY
+        visible: DesignSystem.paper
+        radius: card.radius
+        color: DesignSystem.shadowColor
     }
 
     Rectangle {

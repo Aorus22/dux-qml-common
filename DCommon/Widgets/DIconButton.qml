@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 DActionButton {
     id: root
@@ -29,17 +30,23 @@ DActionButton {
     width: iconSize + horizontalInset * 2
     iconSize: Style.iconSize
     radius: {
+        if (tahoeActive)
+            return Math.min(width, height) / 2;
+        if (adwaitaActive)
+            return round ? Math.min(width, height) / 2 : DesignSystem.controlRadius;
+        if (paperActive)
+            return DesignSystem.controlRadius;
         if (!Style.shapeMorph)
             return round ? roundRadius : squareRadius;
         if (pressed)
             return Style.buttonRadius(width, height, buttonSize, true, false);
         return round !== (checkable && checked) ? roundRadius : squareRadius;
     }
-    iconColor: filled ? contentColor : Style.onSurfaceVariant
+    iconColor: tahoeActive ? (checked ? Style.onPrimary : (filled ? Style.onSurface : Style.onSurfaceVariant)) : (filled ? contentColor : Style.onSurfaceVariant)
     iconFilled: checkable && checked
-    backgroundColor: !enabled && filled ? Style.onSurface_10 : (filled ? containerColor : "transparent")
-    border.width: variant === "outlined" && !checked ? Style.outlineWidth : 0
-    border.color: enabled ? Style.outlineVariant : Style.onSurface_12
+    backgroundColor: !enabled && filled ? Style.onSurface_10 : (tahoeActive ? (checked ? Style.withAlpha(Style.primary, 0.85) : (filled ? DesignSystem.controlFill : "transparent")) : (adwaitaActive && variant === "tonal" ? DesignSystem.controlFill : (filled ? containerColor : "transparent")))
+    border.width: (tahoeActive && !paperActive && filled) ? 1 : (variant === "outlined" && !checked ? (paperActive ? DesignSystem.borderWidth : Style.outlineWidth) : 0)
+    border.color: (tahoeActive && !paperActive && filled) ? (checked ? Style.withAlpha(Style.onSurface, 0.24) : DesignSystem.borderColor) : (paperActive ? DesignSystem.borderStrong : (enabled ? Style.outlineVariant : Style.onSurface_12))
     Accessible.checkable: checkable
     Accessible.checked: checked
 }

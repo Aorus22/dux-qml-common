@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 FocusScope {
     id: root
@@ -74,11 +75,11 @@ FocusScope {
     property bool addHorizontalPadding: false
     property string emptyText: ""
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: Style.chipSurface
-    property color hoverBackgroundColor: Style._blend(backgroundColor, Style.onSurface, Style.stateLayerHover)
-    property color menuBackgroundColor: usePopupTransparency ? Style.floatingSurface : Style.floatingWindowSurface
-    property color normalBorderColor: Style.outlineVariant
-    property color focusedBorderColor: Style.primary
+    property color backgroundColor: DesignSystem.material ? Style.chipSurface : DesignSystem.controlFill
+    property color hoverBackgroundColor: DesignSystem.material ? Style._blend(backgroundColor, Style.onSurface, Style.stateLayerHover) : DesignSystem.controlFillHover
+    property color menuBackgroundColor: DesignSystem.material ? (usePopupTransparency ? Style.floatingSurface : Style.floatingWindowSurface) : DesignSystem.popupBg
+    property color normalBorderColor: DesignSystem.material ? Style.outlineVariant : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
+    property color focusedBorderColor: DesignSystem.focusedBorderColor
     property var transientSurfaceTracker: null
     // Hyprland drops a focus grab when a whitelisted popup takes its own xdg grab
     property bool popupGrabsFocus: !(Host.hyprlandFocusGrab && transientSurfaceTracker)
@@ -107,8 +108,8 @@ FocusScope {
             transientSurfaceTracker?.setActive(root, false, null);
     }
 
-    property int triggerHeight: Style.iconButtonSize
-    property real triggerRadius: Style.cornerRadiusXS
+    property int triggerHeight: DesignSystem.material ? Style.iconButtonSize : DesignSystem.controlHeight
+    property real triggerRadius: DesignSystem.tahoe ? triggerHeight / 2 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.dropdownRadius : Style.cornerRadiusXS)
     readonly property int menuItemHeight: Style.menuRowHeight
     readonly property int menuPadding: Style.menuPadding
     readonly property real menuItemRadius: Math.max(0, Style.windowRadius - menuPadding)

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import qs.DCommon.Common
+import qs.DCommon.Design
 import "../Common/WheelInput.js" as WheelInput
 
 T.Control {
@@ -20,6 +21,15 @@ T.Control {
     property Item previousFocusTarget: null
     property bool tabHighlights: false
     property int highlightedIndex: -1
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeTrackBorder: DesignSystem.borderColor
+    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
+    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
+    readonly property color macTahoeActiveText: DesignSystem.textColor
+    readonly property color macTahoeInactiveText: DesignSystem.textMuted
 
     signal activated(int index)
     signal editRequested(int index)
@@ -166,6 +176,18 @@ T.Control {
             }
         }
 
+        Rectangle {
+            visible: root.macTahoeActive && !root.vertical && destinations.count > 0
+            x: items.x
+            y: items.y
+            width: items.width
+            height: items.height
+            radius: Math.min(height / 2, 22)
+            color: root.macTahoeTrackFill
+            border.width: 1
+            border.color: root.macTahoeTrackBorder
+        }
+
         Grid {
             id: items
             columns: root.vertical ? 1 : Math.max(1, destinations.count)
@@ -200,11 +222,13 @@ T.Control {
                     Rectangle {
                         id: indicator
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: (parent.height - destination.implicitHeight) / 2 + Style.navigationVerticalPadding
-                        width: Style.navigationIndicatorWidth
-                        height: Style.navigationIndicatorHeight
-                        radius: Style.fullRadius(width, height)
-                        color: destination.selected ? Style.selectedContainer : "transparent"
+                        y: root.macTahoeActive || root.adwaitaActive || root.paperActive ? 4 : (parent.height - destination.implicitHeight) / 2 + Style.navigationVerticalPadding
+                        width: root.macTahoeActive || root.adwaitaActive || root.paperActive ? Math.max(0, parent.width - 8) : Style.navigationIndicatorWidth
+                        height: root.macTahoeActive || root.adwaitaActive || root.paperActive ? Math.max(0, parent.height - 8) : Style.navigationIndicatorHeight
+                        radius: root.macTahoeActive ? (root.vertical ? DesignSystem.navItemRadius : Math.min(height / 2, 18)) : (root.adwaitaActive || root.paperActive ? DesignSystem.navItemRadius : Style.fullRadius(width, height))
+                        color: destination.selected ? (root.macTahoeActive ? root.macTahoeActiveFill : (root.adwaitaActive || root.paperActive ? DesignSystem.selectedFill : Style.selectedContainer)) : "transparent"
+                        border.width: (root.macTahoeActive || root.paperActive) && destination.selected ? (root.paperActive ? DesignSystem.borderWidth : 1) : 0
+                        border.color: root.paperActive ? DesignSystem.borderStrong : root.macTahoeActiveBorder
 
                         Behavior on color {
                             enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -229,7 +253,7 @@ T.Control {
                         name: destination.modelData?.icon ?? ""
                         size: Style.iconSize
                         filled: destination.selected
-                        color: destination.selected ? Style.onSelectedContainer : Style.onSurfaceVariant
+                        color: root.macTahoeActive ? (DesignSystem.navIconAccent ? Style.primary : (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText)) : (root.adwaitaActive || root.paperActive ? Style.onSurface : (destination.selected ? Style.onSelectedContainer : Style.onSurfaceVariant))
                         visible: !editButton.revealed
                     }
 
@@ -243,7 +267,7 @@ T.Control {
                         font.weight: Style.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
-                        color: destination.selected ? Style.secondary : Style.onSurfaceVariant
+                        color: root.macTahoeActive ? (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (destination.selected ? Style.secondary : Style.onSurfaceVariant)
                     }
 
                     StyledButton {

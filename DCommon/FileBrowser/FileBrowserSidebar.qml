@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 DFlickable {
@@ -34,6 +35,19 @@ DFlickable {
 
     clip: true
     contentHeight: section.implicitHeight + FileBrowserMetrics.sidebarPadding * 2
+
+    Rectangle {
+        z: -1
+        x: DesignSystem.sidebarMargin
+        y: sidebar.contentY + DesignSystem.sidebarMargin
+        width: Math.max(0, sidebar.width - DesignSystem.sidebarMargin * 2)
+        height: Math.max(0, sidebar.height - DesignSystem.sidebarMargin * 2)
+        visible: !DesignSystem.material
+        radius: DesignSystem.sidebarRadius
+        color: DesignSystem.sidebarBg
+        border.width: DesignSystem.sidebarFloating || DesignSystem.paper ? DesignSystem.borderWidth : 0
+        border.color: DesignSystem.borderColor
+    }
 
     FilePlaceSection {
         id: section

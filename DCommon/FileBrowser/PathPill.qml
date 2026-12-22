@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 StyledButton {
@@ -27,7 +28,7 @@ StyledButton {
     implicitWidth: row.implicitWidth + FileBrowserMetrics.pathPillPadding * 2
     implicitHeight: FileBrowserMetrics.pathPillHeight
     radius: FileBrowserMetrics.pathPillRadius
-    color: dropTarget ? Style.primaryContainer : flat ? "transparent" : current ? Style.selectedContainer : chipColor
+    color: dropTarget ? Style.primaryContainer : flat ? "transparent" : current ? (DesignSystem.material ? Style.selectedContainer : DesignSystem.controlFillPressed) : (DesignSystem.material ? chipColor : DesignSystem.controlFill)
     Accessible.name: label
 
     StateLayer {

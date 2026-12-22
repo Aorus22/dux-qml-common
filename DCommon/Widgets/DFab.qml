@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledButton {
     id: root
@@ -12,6 +13,7 @@ StyledButton {
     property var tooltipText: null
     property string tooltipSide: "top"
 
+    readonly property bool paperActive: DesignSystem.paper
     readonly property bool extended: text !== ""
     readonly property color containerColor: {
         switch (colorRole) {
@@ -22,7 +24,7 @@ StyledButton {
         case "primary":
             return Style.primary;
         default:
-            return Style.primaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.controlFillHover : Style.primaryContainer;
         }
     }
     readonly property color contentColor: {
@@ -34,20 +36,34 @@ StyledButton {
         case "primary":
             return Style.onPrimary;
         default:
-            return Style.onPrimaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.textColor : Style.onPrimaryContainer;
         }
     }
 
-    implicitHeight: Style.buttonHeightM
+    paperSuppressSurface: paperActive
+    implicitHeight: DesignSystem.material ? Style.buttonHeightM : DesignSystem.buttonHeightM
     implicitWidth: extended ? Math.max(implicitHeight, contentRow.implicitWidth + Style.spacingL * 2) : implicitHeight
-    radius: Math.min(Style.cornerRadiusL, height / 2)
+    radius: DesignSystem.tahoe ? height / 2 : (DesignSystem.adwaita ? DesignSystem.cardRadius : (DesignSystem.paper ? DesignSystem.controlRadius : Math.min(Style.cornerRadiusL, height / 2)))
     color: containerColor
+    border.width: DesignSystem.tahoe ? 1 : 0
+    border.color: DesignSystem.tahoe ? DesignSystem.borderColor : "transparent"
     Accessible.name: text || tooltipText || iconName
+
+    PaperCutout {
+        z: -1
+        anchors.fill: parent
+        visible: root.paperActive
+        circular: !root.extended
+        fillColor: root.color
+        stateColor: root.contentColor
+        stateAlpha: fabStateLayer.stateAlpha
+        seed: 19
+    }
 
     Loader {
         anchors.fill: parent
         z: -1
-        active: Style.elevationEnabled
+        active: DesignSystem.elevationEnabled && !root.paperActive
         sourceComponent: ElevationShadow {
             level: Style.elevationLevel3
             targetColor: root.color
@@ -56,6 +72,8 @@ StyledButton {
     }
 
     StateLayer {
+        id: fabStateLayer
+        paperMode: root.paperActive
         control: root
         disabled: !root.enabled
         stateColor: root.contentColor
