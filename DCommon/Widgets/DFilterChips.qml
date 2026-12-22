@@ -1,4 +1,5 @@
 import QtQuick
+import qs.DCommon.Design
 import qs.DCommon.Common
 
 Flow {
@@ -8,9 +9,9 @@ Flow {
     property int currentIndex: 0
     property bool multiSelect: false
     property var selectedValues: []
-    property int chipHeight: Style.buttonHeightXS
-    property int chipPadding: Style.spacingL
-    property real chipRadius: Style.cornerRadiusS
+    property int chipHeight: DesignSystem.buttonHeightXS
+    property int chipPadding: DesignSystem.spacingL
+    property real chipRadius: DesignSystem.chipRadius
     property bool showCheck: true
     property bool showCounts: true
     readonly property int focusIndex: Math.max(0, Math.min(currentIndex, (model?.length ?? 0) - 1))
@@ -25,7 +26,7 @@ Flow {
     signal selectionChanged(int index)
     signal selectionToggled(int index, bool selected)
 
-    spacing: Style.spacingS
+    spacing: DesignSystem.spacingS
     width: parent ? parent.width : Style.smallBreakpoint
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -88,7 +89,7 @@ Flow {
             property string tooltip: typeof modelData === "object" ? (modelData.tooltip || "") : ""
             property string leadingIcon: typeof modelData === "object" ? (modelData.icon || "") : ""
             property bool showCount: root.showCounts && count > 0
-            readonly property color contentColor: !enabled ? Style.onSurface_38 : selected ? Style.onSecondaryContainer : Style.onSurfaceVariant
+            readonly property color contentColor: !enabled ? Style.onSurface_38 : selected ? (DesignSystem.material ? Style.onSecondaryContainer : DesignSystem.textColor) : Style.onSurfaceVariant
 
             readonly property bool hasCheck: root.showCheck && selected
             readonly property bool hasLeadingIcon: hasCheck || leadingIcon !== ""
@@ -106,9 +107,9 @@ Flow {
                 }
             }
 
-            color: selected ? (enabled ? Style.secondaryContainer : Style.onSurface_12) : "transparent"
-            border.width: selected ? 0 : Style.outlineWidth
-            border.color: enabled ? Style.outlineVariant : Style.onSurface_38
+            color: selected ? (enabled ? (DesignSystem.material ? Style.secondaryContainer : DesignSystem.selectedFill) : Style.onSurface_12) : "transparent"
+            border.width: DesignSystem.paper ? DesignSystem.borderWidth : (selected ? 0 : Style.outlineWidth)
+            border.color: enabled ? (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor) : Style.onSurface_38
 
             FocusRing {
                 visible: chip.visualFocus
@@ -137,7 +138,7 @@ Flow {
                 anchors.left: parent.left
                 anchors.leftMargin: chip.leadingPadding
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.spacingS
+                spacing: DesignSystem.spacingS
 
                 DIcon {
                     name: chip.hasCheck ? "check" : chip.leadingIcon

@@ -17,6 +17,7 @@ Item {
     property int maxDots: 3
     property int revision: 0
     property bool interactive: true
+    property bool circularSelection: false
     property real cellGap: Style.spacingXS
     property real weekdayRowHeight: Style.iconSizeMedium
     property real weekColumnWidth: Style.iconSizeLarge
@@ -176,13 +177,25 @@ Item {
                     easing.bezierCurve: Style.expressiveCurves.standard
                 }
             }
-            color: isSelected ? Style.primary : (inMonth ? Style.foregroundColor(Style.chipSurface, root.floatingWindow) : Style.withAlpha(Style.chipSurface, Style.stateLayerFocus))
-            border.width: isToday && !isSelected ? Style.outlineWidthFocused : 0
+            color: root.circularSelection ? "transparent" : isSelected ? Style.primary : (inMonth ? Style.foregroundColor(Style.chipSurface, root.floatingWindow) : Style.withAlpha(Style.chipSurface, Style.stateLayerFocus))
+            border.width: !root.circularSelection && isToday && !isSelected ? Style.outlineWidthFocused : 0
             border.color: Style.primary
 
+            Rectangle {
+                visible: root.circularSelection && (cell.isSelected || cell.isToday)
+                anchors.centerIn: dayNumber
+                width: Math.min(cell.width, cell.height - Style.spacingXS, dayNumber.implicitHeight + Style.spacingS)
+                height: width
+                radius: width / 2
+                color: cell.isSelected ? Style.primary : "transparent"
+                border.width: cell.isSelected ? 0 : Style.outlineWidth
+                border.color: Style.primary
+            }
+
             StyledText {
+                id: dayNumber
                 anchors.top: parent.top
-                anchors.topMargin: Style.spacingXS
+                anchors.topMargin: root.circularSelection ? Math.max(0, (parent.height - height - Style.spacingXS) / 2) : Style.spacingXS
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: cell.dayDate.getDate()
                 font.pixelSize: Style.fontSizeMedium
@@ -202,7 +215,7 @@ Item {
             Row {
                 anchors.bottom: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottomMargin: Style.spacingXS
+                anchors.bottomMargin: root.circularSelection ? 0 : Style.spacingXS
                 spacing: Style.spacingXXS
                 visible: cell.dotColors.length > 0
 

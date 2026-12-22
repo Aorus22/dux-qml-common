@@ -21,7 +21,11 @@ StyledButton {
     readonly property color supportingContentColor: colorForRole(Style.onSurfaceVariant)
 
     function colorForRole(idleColor) {
-        return !enabled ? Style.onSurface_38 : isSelected || (!externalHighlight && visualFocus) ? Style.onSelectedContainer : idleColor;
+        if (!enabled)
+            return Style.onSurface_38;
+        if (!isSelected && (externalHighlight || !visualFocus))
+            return idleColor;
+        return externalHighlight || DesignSystem.material ? Style.onSelectedContainer : DesignSystem.textColor;
     }
 
     signal contextMenuRequested(real mouseX, real mouseY)

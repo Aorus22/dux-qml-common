@@ -77,7 +77,14 @@ FocusScope {
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
     property color backgroundColor: DesignSystem.material ? Style.chipSurface : DesignSystem.controlFill
     property color hoverBackgroundColor: DesignSystem.material ? Style._blend(backgroundColor, Style.onSurface, Style.stateLayerHover) : DesignSystem.controlFillHover
-    property color menuBackgroundColor: DesignSystem.material ? (usePopupTransparency ? Style.floatingSurface : Style.floatingWindowSurface) : DesignSystem.popupBg
+    readonly property real _popupAlpha: usePopupTransparency ? (Style.theme?.effectivePopupAlpha ?? Style.popupTransparency) : 1.0
+    property color menuBackgroundColor: {
+        if (DesignSystem.material)
+            return usePopupTransparency ? Style.floatingSurface : Style.floatingWindowSurface;
+        if (usePopupTransparency && (Style.theme?.clearGlassSurfaceActive ?? false))
+            return Style.theme.clearGlassSurfaceColor;
+        return Style.withAlpha(DesignSystem.popupBg, DesignSystem.paper ? Math.max(0.96, _popupAlpha) : _popupAlpha);
+    }
     property color normalBorderColor: DesignSystem.material ? Style.outlineVariant : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
     property color focusedBorderColor: DesignSystem.focusedBorderColor
     property var transientSurfaceTracker: null
@@ -110,10 +117,11 @@ FocusScope {
 
     property int triggerHeight: DesignSystem.material ? Style.iconButtonSize : DesignSystem.controlHeight
     property real triggerRadius: DesignSystem.tahoe ? triggerHeight / 2 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.dropdownRadius : Style.cornerRadiusXS)
-    readonly property int menuItemHeight: Style.menuRowHeight
-    readonly property int menuPadding: Style.menuPadding
-    readonly property real menuItemRadius: Math.max(0, Style.windowRadius - menuPadding)
-    readonly property int menuSpacing: Style.spacingXXS
+    readonly property int menuItemHeight: DesignSystem.material ? Style.menuRowHeight : DesignSystem.menuItemHeight
+    readonly property int menuPadding: DesignSystem.adwaita ? Style.spacingXS + 2 : (DesignSystem.material ? Style.menuPadding : Style.spacingXS)
+    readonly property real menuRadius: DesignSystem.material ? Style.windowRadius : DesignSystem.popupRadius
+    readonly property real menuItemRadius: DesignSystem.paper ? DesignSystem.controlRadius : Math.max(DesignSystem.spacingXS, menuRadius - menuPadding)
+    readonly property int menuSpacing: DesignSystem.material ? Style.spacingXXS : 2
 
     property bool clampMenuWidth: false
 
@@ -387,7 +395,7 @@ FocusScope {
             return lit ? root.hoverBackgroundColor : Style.foregroundColor(root.backgroundColor, !root.usePopupTransparency);
         }
         border.color: !root.enabled || (!root.showLabel && !visualFocus) ? "transparent" : (active || dropdown.hovered ? root.focusedBorderColor : root.normalBorderColor)
-        border.width: active ? Style.outlineWidthFocused : Style.outlineWidth
+        border.width: active ? (DesignSystem.material ? Style.outlineWidthFocused : DesignSystem.focusedBorderWidth) : (DesignSystem.material ? Style.outlineWidth : DesignSystem.borderWidth)
 
         Behavior on color {
             enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -543,7 +551,7 @@ FocusScope {
                     Qt.callLater(focusInput);
             }
 
-            BackgroundEffect.blurRegion: (visible && !root.menuClosing && root.menuBlurEnabled && Style.blurLayersActive) ? menuBlurRegion : null
+            BackgroundEffect.blurRegion: (visible && !root.menuClosing && root.menuBlurEnabled && Style.blurLayersActive && !DesignSystem.paper && root.menuBackgroundColor.a < 1) ? menuBlurRegion : null
 
             Region {
                 id: menuBlurRegion
@@ -551,7 +559,7 @@ FocusScope {
                 y: menuContainer.y
                 width: menuContainer.width
                 height: menuContainer.height
-                radius: Style.windowRadius
+                radius: root.menuRadius
             }
 
             MouseArea {
@@ -610,9 +618,9 @@ FocusScope {
                     color: "transparent"
                     border.color: "transparent"
                     border.width: 0
-                    radius: Style.windowRadius
+                    radius: root.menuRadius
                     opacity: shown ? 1 : 0
-                    scale: shown ? 1 : Style.popupEnterScale
+                    scale: shown ? 1 : DesignSystem.popupEnterScale
                     transformOrigin: dropdownMenu.opensUpwards ? Item.Bottom : Item.Top
 
                     Behavior on opacity {
@@ -638,6 +646,18 @@ FocusScope {
                         onClicked: mouse => mouse.accepted = true
                     }
 
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: DesignSystem.shadowOffsetX
+                        anchors.topMargin: DesignSystem.shadowOffsetY
+                        anchors.rightMargin: -DesignSystem.shadowOffsetX
+                        anchors.bottomMargin: -DesignSystem.shadowOffsetY
+                        z: -2
+                        visible: DesignSystem.paper
+                        radius: contentSurface.radius
+                        color: DesignSystem.shadowColor
+                    }
+
                     ElevationShadow {
                         id: shadowLayer
                         anchors.fill: parent
@@ -647,8 +667,8 @@ FocusScope {
                         targetRadius: contentSurface.radius
                         targetColor: root.menuBackgroundColor
                         borderColor: root.normalBorderColor
-                        borderWidth: Style.outlineWidth
-                        shadowEnabled: Style.elevationEnabled && Style.popoutElevationEnabled
+                        borderWidth: DesignSystem.material ? Style.outlineWidth : DesignSystem.borderWidth
+                        shadowEnabled: DesignSystem.elevationEnabled && Style.popoutElevationEnabled
                     }
 
                     Column {
@@ -792,18 +812,22 @@ FocusScope {
                                 property string iconName: root.optionIconMap[modelData] ?? ""
                                 property string imageValue: root.optionImageMap[modelData] ?? ""
                                 property var swatchColor: root.optionColorMap[modelData]
-                                readonly property color contentColor: isCurrentValue ? Style.onSelectedContainer : Style.surfaceText
+                                readonly property color contentColor: {
+                                    if (isCurrentValue)
+                                        return DesignSystem.tahoe ? Style.onPrimary : (DesignSystem.material ? Style.onSelectedContainer : DesignSystem.textColor);
+                                    return Style.surfaceText;
+                                }
 
                                 width: ListView.view.width
                                 height: root.menuItemHeight
                                 radius: root.menuItemRadius
                                 color: {
                                     if (isCurrentValue)
-                                        return Style.selectedContainer;
+                                        return DesignSystem.tahoe ? Style.primary : (DesignSystem.material ? Style.selectedContainer : DesignSystem.selectedFill);
                                     if (isSelected)
-                                        return Style.withAlpha(Style.onSurface, Style.stateLayerFocus);
+                                        return DesignSystem.tahoe ? Style.withAlpha(Style.primary, 0.22) : Style.withAlpha(Style.onSurface, Style.stateLayerFocus);
                                     if (delegateRoot.hovered || delegateRoot.visualFocus)
-                                        return Style.withAlpha(Style.onSurface, Style.stateLayerHover);
+                                        return DesignSystem.material ? Style.withAlpha(Style.onSurface, Style.stateLayerHover) : DesignSystem.hoverFill;
                                     return Style.withAlpha(Style.onSurface, 0);
                                 }
 

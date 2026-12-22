@@ -50,20 +50,32 @@ Controls.Control {
     property int decimals: 0
     property bool alwaysShowValue: false
     property string size: "s"
+    property bool embeddedCapsule: false
+    property bool notebookStyle: false
+    property real handleGap: -1
+    property real referenceValue: -1
+    property color handleColor: "transparent"
+    property color handleBorderColor: "transparent"
+    property color insetIconOnFillColor: "transparent"
+    property color insetIconOnThumbColor: "transparent"
+    property color insetIconOnTrackColor: "transparent"
+    property color referenceColorOnFill: "transparent"
+    property color referenceColorOnTrack: "transparent"
     readonly property bool macTahoeActive: DesignSystem.tahoe
     readonly property bool adwaitaActive: DesignSystem.adwaita
     readonly property bool paperActive: DesignSystem.paper
-    readonly property bool compactTrackStyle: macTahoeActive || adwaitaActive || paperActive
+    readonly property bool compactTrackStyle: macTahoeActive || adwaitaActive || paperActive || embeddedCapsule || notebookStyle
     readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
     readonly property bool macTahoeLight: DesignSystem.isLightMode
     readonly property bool macTahoeCapsuleSlider: macTahoeActive && (insetIcon !== "" || size === "l" || size === "xl")
-    readonly property bool macTahoeThick: macTahoeCapsuleSlider
-    readonly property real macTahoeKnobSize: macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth
+    readonly property bool capsuleMode: embeddedCapsule || macTahoeCapsuleSlider
+    readonly property bool macTahoeThick: capsuleMode
+    readonly property real macTahoeKnobSize: capsuleMode ? trackHeight : DesignSystem.sliderHandleWidth
     readonly property color macTahoeTrackFill: DesignSystem.controlFill
     readonly property color macTahoeTrackBorder: DesignSystem.borderColor
     readonly property color macTahoeActiveFill: macTahoeLight ? Style.primary : Qt.rgba(1, 1, 1, 0.92)
-    readonly property real handleWidth: compactTrackStyle ? (macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth) : Style.sliderHandleWidth
-    readonly property real pressedHandleWidth: compactTrackStyle ? handleWidth : Style.sliderHandleWidthPressed
+    readonly property real handleWidth: embeddedCapsule ? trackHeight : (notebookStyle ? Math.max(12, Math.round(handleHeight * 0.56)) : (compactTrackStyle ? (macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth) : Style.sliderHandleWidth))
+    readonly property real pressedHandleWidth: (compactTrackStyle || notebookStyle) ? handleWidth : Style.sliderHandleWidthPressed
     readonly property bool containsMouse: sliderMouseArea.containsMouse
     readonly property var focusTargets: [startIconLoader.action, insetAction.enabled ? insetAction : null, slider, endIconLoader.action].filter(item => item && item.enabled)
 
@@ -110,7 +122,7 @@ Controls.Control {
         }
     }
     property real trackHeight: {
-        if (compactTrackStyle && !macTahoeCapsuleSlider)
+        if (compactTrackStyle && !capsuleMode && !notebookStyle)
             return DesignSystem.sliderTrackHeight;
         switch (size) {
         case "s":
@@ -126,7 +138,7 @@ Controls.Control {
         }
     }
     property real handleHeight: {
-        if (compactTrackStyle && !macTahoeCapsuleSlider)
+        if (compactTrackStyle && !capsuleMode && !notebookStyle)
             return DesignSystem.sliderHandleHeight;
         switch (size) {
         case "s":
@@ -332,40 +344,50 @@ Controls.Control {
 
             readonly property real travel: Math.max(0, width - slider.handleWidth)
             readonly property real handleLeft: slider.handleWidth / 2 + travel * slider.visualRatio - sliderHandle.width / 2
-            readonly property real gap: slider.macTahoeActive ? 0 : Style.sliderHandleGap
-            readonly property real filledStart: slider.macTahoeActive ? (slider.mirrored ? (slider.macTahoeThick ? sliderHandle.x : sliderHandle.x + sliderHandle.width / 2) : 0) : (slider.mirrored ? sliderHandle.x + sliderHandle.width + gap : 0)
-            readonly property real filledEnd: slider.macTahoeActive ? (slider.mirrored ? width : (slider.macTahoeThick ? sliderHandle.x + sliderHandle.width : sliderHandle.x + sliderHandle.width / 2)) : (slider.mirrored ? width : sliderHandle.x - gap)
-            readonly property real emptyStart: slider.macTahoeActive ? 0 : (slider.mirrored ? 0 : sliderHandle.x + sliderHandle.width + gap)
-            readonly property real emptyEnd: slider.macTahoeActive ? width : (slider.mirrored ? sliderHandle.x - gap : width)
+            readonly property real gap: (slider.macTahoeActive || slider.embeddedCapsule || slider.notebookStyle) ? 0 : (slider.handleGap >= 0 ? slider.handleGap : Style.sliderHandleGap)
+            readonly property bool continuousTrack: slider.macTahoeActive || slider.embeddedCapsule || slider.notebookStyle || slider.handleGap === 0
+            readonly property real filledStart: continuousTrack ? (slider.mirrored ? (slider.capsuleMode ? sliderHandle.x : sliderHandle.x + sliderHandle.width / 2) : 0) : (slider.mirrored ? sliderHandle.x + sliderHandle.width + gap : 0)
+            readonly property real filledEnd: continuousTrack ? (slider.mirrored ? width : (slider.capsuleMode ? sliderHandle.x + sliderHandle.width : sliderHandle.x + sliderHandle.width / 2)) : (slider.mirrored ? width : sliderHandle.x - gap)
+            readonly property real emptyStart: continuousTrack ? 0 : (slider.mirrored ? 0 : sliderHandle.x + sliderHandle.width + gap)
+            readonly property real emptyEnd: continuousTrack ? width : (slider.mirrored ? sliderHandle.x - gap : width)
             readonly property real tickSpacing: slider.tickCount > 1 ? travel / (slider.tickCount - 1) : 0
             readonly property bool ticksVisible: slider.showStops && slider.tickCount > 0 && tickSpacing >= Style.sliderTickSize + Style.sliderHandleGap
             readonly property bool insetIconVisible: slider.insetIcon.length > 0 && ["s", "m", "l", "xl"].indexOf(slider.size) !== -1 && !slider.centerMinimum
             readonly property bool insetIconLeftAligned: (!slider.mirrored && slider.insetIconPosition === "start") || (slider.mirrored && slider.insetIconPosition === "end")
+            readonly property real embeddedIconMargin: Math.max(0, (slider.trackHeight - slider.insetIconSize) / 2)
+            readonly property real embeddedIconX: insetIconLeftAligned ? embeddedIconMargin : width - slider.insetIconSize - embeddedIconMargin
+            readonly property real embeddedIconZoneWidth: Math.min(width, Math.max(slider.trackHeight, slider.insetIconSize + embeddedIconMargin * 2))
+            readonly property real embeddedIconZoneX: insetIconLeftAligned ? 0 : width - embeddedIconZoneWidth
             readonly property real insetIconExtent: Style.spacingXS + movingInsetIcon.width
             readonly property bool insetIconBehindHandle: {
                 if (insetIconLeftAligned)
                     return sliderHandle.x - gap < insetIconExtent;
                 return width - sliderHandle.x - sliderHandle.width - gap < insetIconExtent;
             }
+            readonly property real refRatio: slider.ratioForValue(slider.referenceValue)
+            readonly property real refX: slider.handleWidth / 2 + travel * (slider.mirrored ? 1 - refRatio : refRatio)
+            readonly property bool refVisible: slider.referenceValue > slider.minimum && slider.referenceValue < slider.maximum && Math.abs(refX - (sliderHandle.x + sliderHandle.width / 2)) > Math.max(slider.handleWidth / 2, Style.spacingXS) + (slider.notebookStyle ? 2 : 0)
+            readonly property bool refOnFilled: slider.mirrored ? refX > sliderHandle.x + sliderHandle.width / 2 : refX < sliderHandle.x + sliderHandle.width / 2
+            readonly property real notebookRadius: Math.min(DesignSystem.fieldRadius, Math.max(2, slider.trackHeight * 0.25))
 
             width: parent.width - (slider.startIcon.length > 0 ? startIconLoader.width + Style.spacingM : 0) - (slider.endIcon.length > 0 ? endIconLoader.width + Style.spacingM : 0)
             height: slider.handleHeight
             anchors.verticalCenter: parent.verticalCenter
-            opacity: (slider.macTahoeActive && !slider.enabled) ? 0.42 : 1.0
-            layer.enabled: slider.macTahoeActive && !slider.enabled
+            opacity: ((slider.macTahoeActive || slider.embeddedCapsule) && !slider.enabled) ? 0.42 : 1.0
+            layer.enabled: (slider.macTahoeActive || slider.embeddedCapsule) && !slider.enabled
 
             StyledRect {
                 id: activeTrack
-                z: slider.macTahoeActive ? 1 : 0
+                z: slider.continuousTrack ? 1 : 0
                 x: sliderTrack.filledStart
                 width: Math.max(0, sliderTrack.filledEnd - sliderTrack.filledStart)
                 height: slider.trackHeight
                 anchors.verticalCenter: parent.verticalCenter
-                topLeftRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)
+                topLeftRadius: slider.notebookStyle ? sliderTrack.notebookRadius : (slider.capsuleMode ? (height / 2) : (slider.handleGap === 0 ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)))
                 bottomLeftRadius: topLeftRadius
-                topRightRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)
+                topRightRadius: slider.notebookStyle ? sliderTrack.notebookRadius : (slider.capsuleMode ? (height / 2) : (slider.handleGap === 0 ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)))
                 bottomRightRadius: topRightRadius
-                color: slider.trackGradient ? "transparent" : (slider.macTahoeActive ? slider.macTahoeActiveFill : (!slider.enabled ? Style.onSurface_38 : slider.fillColor))
+                color: slider.trackGradient ? "transparent" : (slider.embeddedCapsule ? (!slider.enabled ? Style.onSurface_38 : slider.fillColor) : (slider.macTahoeActive ? slider.macTahoeActiveFill : (!slider.enabled ? Style.onSurface_38 : slider.fillColor)))
                 visible: width > 0
 
                 Loader {
@@ -383,13 +405,13 @@ Controls.Control {
                 width: Math.max(0, sliderTrack.emptyEnd - sliderTrack.emptyStart)
                 height: slider.trackHeight
                 anchors.verticalCenter: parent.verticalCenter
-                topLeftRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)
+                topLeftRadius: slider.notebookStyle ? sliderTrack.notebookRadius : (slider.capsuleMode ? (height / 2) : (slider.handleGap === 0 ? (height / 2) : (slider.mirrored ? slider.outsideCorner : slider.insideCorner)))
                 bottomLeftRadius: topLeftRadius
-                topRightRadius: slider.macTahoeActive ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)
+                topRightRadius: slider.notebookStyle ? sliderTrack.notebookRadius : (slider.capsuleMode ? (height / 2) : (slider.handleGap === 0 ? (height / 2) : (slider.mirrored ? slider.insideCorner : slider.outsideCorner)))
                 bottomRightRadius: topRightRadius
-                color: !slider.enabled ? Style.onSurface_12 : slider.trackGradient ? "transparent" : (slider.macTahoeActive ? slider.macTahoeTrackFill : Style.blendAlpha(slider.trackColor, slider.trackAlpha))
-                border.width: slider.macTahoeActive ? 1 : 0
-                border.color: slider.macTahoeActive ? slider.macTahoeTrackBorder : "transparent"
+                color: !slider.enabled ? Style.onSurface_12 : slider.trackGradient ? "transparent" : (slider.embeddedCapsule ? slider.trackColor : (slider.macTahoeActive ? slider.macTahoeTrackFill : Style.blendAlpha(slider.trackColor, slider.trackAlpha)))
+                border.width: slider.notebookStyle ? DesignSystem.borderWidth : (slider.macTahoeActive && !slider.embeddedCapsule ? 1 : 0)
+                border.color: slider.notebookStyle ? DesignSystem.borderStrong : (slider.macTahoeActive && !slider.embeddedCapsule ? slider.macTahoeTrackBorder : "transparent")
                 visible: width > 0
 
                 Loader {
@@ -407,8 +429,55 @@ Controls.Control {
                     x: slider.mirrored ? Style.sliderHandleGap : parent.width - Style.sliderHandleGap - width
                     anchors.verticalCenter: parent.verticalCenter
                     color: slider.enabled ? slider.fillColor : Style.onSurface_38
-                    visible: slider.showStops && !(sliderTrack.insetIconVisible && slider.insetIconPosition === "end") && parent.width > Style.sliderHandleGap * 2 + width
+                    visible: slider.showStops && !slider.notebookStyle && !(sliderTrack.insetIconVisible && slider.insetIconPosition === "end") && parent.width > Style.sliderHandleGap * 2 + width
                 }
+            }
+
+            Repeater {
+                model: slider.notebookStyle ? 3 : 0
+
+                Rectangle {
+                    required property int index
+                    readonly property real frac: (index + 1) * 0.25
+                    readonly property real tickX: slider.handleWidth / 2 + sliderTrack.travel * (slider.mirrored ? 1 - frac : frac)
+                    readonly property bool onFilled: slider.mirrored ? tickX > sliderHandle.x + sliderHandle.width / 2 : tickX < sliderHandle.x + sliderHandle.width / 2
+                    z: 1.5
+                    width: 1
+                    height: Math.max(4, Math.round(slider.trackHeight * 0.42))
+                    x: Math.round(tickX)
+                    y: (sliderTrack.height - slider.trackHeight) / 2 + slider.trackHeight - height - 1
+                    color: onFilled ? Style.withAlpha(slider.fillTextColor, 0.48) : Style.withAlpha(DesignSystem.textColor, 0.34)
+                    visible: Math.abs(tickX - (sliderHandle.x + sliderHandle.width / 2)) > slider.handleWidth * 0.6
+                }
+            }
+
+            Rectangle {
+                id: referenceNotch
+                z: 1.5
+                visible: sliderTrack.refVisible
+                width: slider.notebookStyle ? 2 : (slider.embeddedCapsule ? 1.5 : 2)
+                height: slider.notebookStyle ? slider.trackHeight + 6 : (slider.embeddedCapsule ? Math.max(10, Math.round(slider.trackHeight * 0.48)) : Math.max(slider.trackHeight, slider.handleHeight * 0.55))
+                radius: slider.notebookStyle ? 1 : width / 2
+                x: Math.round(sliderTrack.refX - width / 2)
+                anchors.verticalCenter: parent.verticalCenter
+                color: {
+                    if (sliderTrack.refOnFilled)
+                        return slider.referenceColorOnFill.a > 0 ? slider.referenceColorOnFill : Style.withAlpha(slider.fillTextColor, slider.embeddedCapsule ? 0.45 : 0.65);
+                    return slider.referenceColorOnTrack.a > 0 ? slider.referenceColorOnTrack : Style.withAlpha(slider.notebookStyle ? DesignSystem.textColor : slider.trackTextColor, slider.embeddedCapsule ? 0.45 : 0.55);
+                }
+            }
+
+            StyledRect {
+                id: capsuleBorder
+                z: 2
+                visible: slider.embeddedCapsule
+                width: parent.width
+                height: slider.trackHeight
+                anchors.verticalCenter: parent.verticalCenter
+                radius: height / 2
+                color: "transparent"
+                border.width: 1
+                border.color: slider.macTahoeTrackBorder
             }
 
             Repeater {
@@ -429,18 +498,59 @@ Controls.Control {
                 }
             }
 
+            Rectangle {
+                id: notebookHandleShadow
+                z: 1.9
+                visible: slider.notebookStyle && slider.enabled
+                x: sliderHandle.x + DesignSystem.shadowOffsetX
+                y: sliderHandle.y + DesignSystem.shadowOffsetY
+                width: sliderHandle.width
+                height: sliderHandle.height
+                radius: sliderHandle.radius
+                color: DesignSystem.shadowColor
+            }
+
             StyledRect {
                 id: sliderHandle
-                z: slider.compactTrackStyle ? 2 : 0
+                z: (slider.compactTrackStyle || slider.notebookStyle) ? 2 : 0
 
                 width: sliderMouseArea.pressed ? slider.pressedHandleWidth : slider.handleWidth
-                height: slider.compactTrackStyle ? width : slider.handleHeight
-                radius: Style.fullRadius(width, height)
+                height: slider.notebookStyle ? slider.handleHeight : (slider.compactTrackStyle ? width : slider.handleHeight)
+                radius: slider.notebookStyle ? Math.min(DesignSystem.badgeRadius, width / 2) : Style.fullRadius(width, height)
                 x: sliderTrack.handleLeft
                 anchors.verticalCenter: parent.verticalCenter
-                color: slider.macTahoeActive ? "#ffffff" : (slider.adwaitaActive ? (DesignSystem.dark ? Style.withAlpha(Style.onSurface, 0.92) : "#ffffff") : (slider.paperActive ? DesignSystem.cardBg : (slider.enabled ? slider.fillColor : Style.onSurface_38)))
-                border.width: slider.paperActive ? DesignSystem.borderWidth : (slider.compactTrackStyle ? 1 : 0)
-                border.color: slider.paperActive ? DesignSystem.borderStrong : (slider.compactTrackStyle ? Style.withAlpha(Style.onSurface, 0.18) : "transparent")
+                color: {
+                    if (slider.handleColor.a > 0)
+                        return slider.enabled ? slider.handleColor : Style.onSurface_38;
+                    if (slider.notebookStyle)
+                        return slider.enabled ? DesignSystem.cardBg : Style.onSurface_12;
+                    if (slider.macTahoeActive)
+                        return "#ffffff";
+                    if (slider.adwaitaActive)
+                        return slider.enabled ? (DesignSystem.dark ? Style.withAlpha(Style.onSurface, 0.92) : "#ffffff") : Style.onSurface_38;
+                    if (slider.paperActive)
+                        return DesignSystem.cardBg;
+                    return slider.enabled ? slider.fillColor : Style.onSurface_38;
+                }
+                border.width: slider.notebookStyle || slider.paperActive ? DesignSystem.borderWidth : (slider.compactTrackStyle ? 1 : 0)
+                border.color: {
+                    if (slider.handleBorderColor.a > 0)
+                        return slider.handleBorderColor;
+                    if (slider.notebookStyle || slider.paperActive)
+                        return DesignSystem.borderStrong;
+                    if (slider.compactTrackStyle)
+                        return Style.withAlpha(Style.onSurface, 0.18);
+                    return "transparent";
+                }
+
+                Rectangle {
+                    visible: slider.notebookStyle
+                    anchors.centerIn: parent
+                    width: Math.max(1.5, Math.round(DesignSystem.borderWidth))
+                    height: Math.max(6, Math.round(parent.height * 0.42))
+                    radius: width / 2
+                    color: slider.enabled ? Style.withAlpha(DesignSystem.textColor, 0.55) : Style.onSurface_38
+                }
 
                 Behavior on width {
                     enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -451,8 +561,68 @@ Controls.Control {
                 }
 
                 FocusRing {
-                    visible: slider.visualFocus
+                    visible: slider.visualFocus && !slider.embeddedCapsule
                     border.color: slider.focusRingColor
+                }
+            }
+
+            FocusRing {
+                z: 4
+                visible: slider.visualFocus && slider.embeddedCapsule
+                width: parent.width
+                height: slider.trackHeight
+                anchors.verticalCenter: parent.verticalCenter
+                radius: height / 2
+                border.color: slider.focusRingColor
+            }
+
+            Item {
+                id: embeddedIconLayers
+                z: 3
+                anchors.fill: parent
+                visible: slider.embeddedCapsule && sliderTrack.insetIconVisible
+
+                DIcon {
+                    name: slider.insetIcon
+                    rotation: slider.insetIconRotation
+                    size: slider.insetIconSize
+                    color: slider.enabled ? (slider.insetIconOnTrackColor.a > 0 ? slider.insetIconOnTrackColor : slider.trackTextColor) : Style.onSurface_38
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: sliderTrack.embeddedIconX
+                }
+
+                Item {
+                    x: activeTrack.x
+                    width: activeTrack.width
+                    height: parent.height
+                    clip: true
+                    visible: activeTrack.visible && width > 0
+
+                    DIcon {
+                        name: slider.insetIcon
+                        rotation: slider.insetIconRotation
+                        size: slider.insetIconSize
+                        color: slider.enabled ? (slider.insetIconOnFillColor.a > 0 ? slider.insetIconOnFillColor : slider.fillTextColor) : Style.onSurface_38
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: sliderTrack.embeddedIconX - activeTrack.x
+                    }
+                }
+
+                Item {
+                    x: sliderHandle.x
+                    width: sliderHandle.width
+                    height: parent.height
+                    clip: true
+                    visible: width > 0
+
+                    DIcon {
+                        name: slider.insetIcon
+                        rotation: slider.insetIconRotation
+                        size: slider.insetIconSize
+                        color: slider.enabled ? (slider.insetIconOnThumbColor.a > 0 ? slider.insetIconOnThumbColor : (slider.insetIconOnFillColor.a > 0 ? slider.insetIconOnFillColor : slider.fillTextColor)) : Style.onSurface_38
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: sliderTrack.embeddedIconX - sliderHandle.x
+                    }
                 }
             }
 
@@ -465,7 +635,7 @@ Controls.Control {
                 color: slider.enabled ? (slider.insetIconPosition === "start" ? slider.trackTextColor : slider.fillTextColor) : Style.onSurface_38
                 anchors.verticalCenter: parent.verticalCenter
                 x: sliderTrack.insetIconLeftAligned ? sliderHandle.x + sliderHandle.width + Style.spacingS : sliderHandle.x - width - Style.spacingS
-                visible: sliderTrack.insetIconVisible && sliderTrack.insetIconBehindHandle
+                visible: !slider.embeddedCapsule && sliderTrack.insetIconVisible && sliderTrack.insetIconBehindHandle
             }
 
             DIcon {
@@ -476,7 +646,7 @@ Controls.Control {
                 color: slider.enabled ? (slider.insetIconPosition === "start" ? slider.fillTextColor : slider.trackTextColor) : Style.onSurface_38
                 anchors.verticalCenter: parent.verticalCenter
                 x: sliderTrack.insetIconLeftAligned ? Style.spacingXS : sliderTrack.width - width - Style.spacingXS
-                visible: sliderTrack.insetIconVisible && !sliderTrack.insetIconBehindHandle
+                visible: !slider.embeddedCapsule && sliderTrack.insetIconVisible && !sliderTrack.insetIconBehindHandle
             }
 
             StyledButton {
@@ -484,8 +654,8 @@ Controls.Control {
 
                 readonly property bool containsPointer: sliderMouseArea.containsMouse && containsPosition(sliderMouseArea.mouseX, sliderMouseArea.mouseY)
                 readonly property real iconX: sliderTrack.insetIconBehindHandle ? movingInsetIcon.x : (sliderTrack.insetIconLeftAligned ? Style.spacingXS : sliderTrack.width - movingInsetIcon.width - Style.spacingXS)
-                x: Math.max(0, Math.min(sliderTrack.width - width, iconX + (movingInsetIcon.width - width) / 2))
-                width: Math.min(sliderTrack.width, Style.iconButtonSize)
+                x: slider.embeddedCapsule ? sliderTrack.embeddedIconZoneX : Math.max(0, Math.min(sliderTrack.width - width, iconX + (movingInsetIcon.width - width) / 2))
+                width: slider.embeddedCapsule ? sliderTrack.embeddedIconZoneWidth : Math.min(sliderTrack.width, Style.iconButtonSize)
                 height: slider.trackHeight
                 anchors.verticalCenter: parent.verticalCenter
                 visible: sliderTrack.insetIconVisible && slider.insetIconClickable
@@ -501,6 +671,8 @@ Controls.Control {
                 function containsPosition(px, py) {
                     if (!enabled || px < x || px > x + width || py < y || py > y + height)
                         return false;
+                    if (slider.embeddedCapsule)
+                        return true;
                     return px < sliderHandle.x - sliderTrack.gap || px > sliderHandle.x + sliderHandle.width + sliderTrack.gap;
                 }
 

@@ -16,7 +16,10 @@ T.Control {
     property bool evenlySpaced: true
     readonly property bool vertical: orientation === Qt.Vertical
     readonly property int count: destinations.count
-    readonly property real destinationHeight: Math.max(Style.navigationHeight, ...items.children.map(item => item.implicitHeight))
+    property bool compactTabs: false
+    readonly property bool segmented: compactTabs && macTahoeActive && !vertical
+    readonly property real segmentHeight: DesignSystem.controlHeight + DesignSystem.spacingXS * 2
+    readonly property real destinationHeight: segmented ? segmentHeight : Math.max(Style.navigationHeight, ...items.children.map(item => item.implicitHeight))
     property Item nextFocusTarget: null
     property Item previousFocusTarget: null
     property bool tabHighlights: false
@@ -184,7 +187,7 @@ T.Control {
             y: items.y
             width: items.width
             height: items.height
-            radius: Math.min(height / 2, 22)
+            radius: root.segmented ? height / 2 : Math.min(height / 2, 22)
             color: root.macTahoeTrackFill
             border.width: 1
             border.color: root.macTahoeTrackBorder
@@ -212,9 +215,10 @@ T.Control {
                     required property int index
                     required property var modelData
                     readonly property bool selected: root.currentIndex === index
-                    readonly property real iconSlotY: (height - implicitHeight) / 2 + Style.navigationVerticalPadding
-                    implicitHeight: Math.max(Style.navigationHeight, Style.navigationVerticalPadding * 2 + Style.navigationIndicatorHeight + Style.spacingXS + label.implicitHeight)
-                    width: root.vertical ? root.width : root.evenlySpaced ? Math.max(Style.navigationItemMinWidth, (root.width - root.spacing * (root.count - 1)) / Math.max(1, root.count)) : Style.navigationItemMinWidth
+                    readonly property real iconSlotY: root.segmented ? 0 : (height - implicitHeight) / 2 + Style.navigationVerticalPadding
+                    readonly property real segmentWidth: Math.max(Style.navigationItemMinWidth, label.implicitWidth + DesignSystem.spacingL * 2)
+                    implicitHeight: root.segmented ? root.segmentHeight : Math.max(Style.navigationHeight, Style.navigationVerticalPadding * 2 + Style.navigationIndicatorHeight + Style.spacingXS + label.implicitHeight)
+                    width: root.vertical ? root.width : root.segmented ? segmentWidth : root.evenlySpaced ? Math.max(Style.navigationItemMinWidth, (root.width - root.spacing * (root.count - 1)) / Math.max(1, root.count)) : Style.navigationItemMinWidth
                     height: root.vertical && root.evenlySpaced ? Math.max(root.destinationHeight, (root.height - root.spacing * (root.count - 1)) / Math.max(1, root.count)) : root.destinationHeight
                     focusPolicy: Qt.NoFocus
                     Accessible.role: modelData?.action === true ? Accessible.Button : Accessible.PageTab
@@ -252,24 +256,25 @@ T.Control {
                     DIcon {
                         id: icon
                         x: (parent.width - width) / 2
-                        y: destination.iconSlotY + (Style.navigationIndicatorHeight - height) / 2
+                        y: root.segmented ? (parent.height - height) / 2 : destination.iconSlotY + (Style.navigationIndicatorHeight - height) / 2
                         name: destination.modelData?.icon ?? ""
                         size: Style.iconSize
                         filled: destination.selected
                         color: root.macTahoeActive ? (DesignSystem.navIconAccent ? Style.primary : (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText)) : (root.adwaitaActive || root.paperActive ? Style.onSurface : (destination.selected ? Style.onSelectedContainer : Style.onSurfaceVariant))
-                        visible: !editButton.revealed
+                        visible: !root.segmented && !editButton.revealed
                     }
 
                     StyledText {
                         id: label
                         x: Style.spacingXS
-                        y: destination.iconSlotY + Style.navigationIndicatorHeight + Style.spacingXS
+                        y: root.segmented ? (parent.height - height) / 2 : destination.iconSlotY + Style.navigationIndicatorHeight + Style.spacingXS
+                        opacity: root.segmented && editButton.revealed ? 0 : 1
                         width: parent.width - Style.spacingXS * 2
                         text: destination.modelData?.text ?? ""
-                        font.pixelSize: Style.fontSizeSmall
-                        font.weight: Style.fontWeightMedium
+                        font.pixelSize: root.segmented ? DesignSystem.fontSizeBody : Style.fontSizeSmall
+                        font.weight: root.segmented && destination.selected ? DesignSystem.headerFontWeight : Style.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
+                        wrapMode: root.segmented ? Text.NoWrap : Text.Wrap
                         color: root.macTahoeActive ? (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (destination.selected ? Style.secondary : Style.onSurfaceVariant)
                     }
 
@@ -278,7 +283,7 @@ T.Control {
                         readonly property bool revealed: root.editable && destination.selected && hovered
                         anchors.centerIn: icon
                         width: indicator.width
-                        height: Style.navigationIndicatorHeight
+                        height: root.segmented ? indicator.height : Style.navigationIndicatorHeight
                         radius: Style.fullRadius(width, height)
                         visible: root.editable && destination.selected
                         focusPolicy: Qt.NoFocus
@@ -288,7 +293,7 @@ T.Control {
                         DIcon {
                             anchors.centerIn: parent
                             name: "edit"
-                            size: Style.iconSize
+                            size: root.segmented ? Style.iconSizeSmall : Style.iconSize
                             color: root.macTahoeActive ? root.macTahoeActiveText : Style.onSelectedContainer
                             visible: editButton.revealed
                         }

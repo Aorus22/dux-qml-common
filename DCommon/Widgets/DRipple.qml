@@ -1,4 +1,5 @@
 import QtQuick
+import qs.DCommon.Design
 import qs.DCommon.Common
 
 Item {
@@ -10,7 +11,7 @@ Item {
     property real topRightRadius: cornerRadius
     property real bottomLeftRadius: cornerRadius
     property real bottomRightRadius: cornerRadius
-    property bool enableRipple: Style.enableRippleEffects
+    property bool enableRipple: DesignSystem.enableRipples && Style.enableRippleEffects
     property int animationDuration: Style.expressiveDurations.expressiveDefaultSpatial
 
     property Item fxItem: null

@@ -184,10 +184,10 @@ Item {
         }
 
         implicitWidth: Math.min(textContent.implicitWidth, Style.tooltipMaxWidth) + leftPadding + rightPadding
-        leftPadding: DesignSystem.tahoe ? 8 : Style.spacingM
-        rightPadding: DesignSystem.tahoe ? 8 : Style.spacingM
-        topPadding: DesignSystem.tahoe ? 4 : Style.spacingS
-        bottomPadding: DesignSystem.tahoe ? 4 : Style.spacingS
+        leftPadding: DesignSystem.tahoe ? Style.spacingS : Style.spacingM
+        rightPadding: DesignSystem.tahoe ? Style.spacingS : Style.spacingM
+        topPadding: DesignSystem.tahoe ? Style.spacingXS : Style.spacingS
+        bottomPadding: DesignSystem.tahoe ? Style.spacingXS : Style.spacingS
         margins: Style.spacingXS
         closePolicy: Popup.NoAutoClose
         modal: false
@@ -204,7 +204,14 @@ Item {
         }
 
         background: Rectangle {
-            color: DesignSystem.paper ? DesignSystem.popupBg : Style.tooltipSurface
+            readonly property real _popupAlpha: Style.theme?.effectivePopupAlpha ?? Style.popupTransparency
+            color: {
+                if (DesignSystem.paper)
+                    return Style.withAlpha(DesignSystem.popupBg, Math.max(0.96, _popupAlpha));
+                if (DesignSystem.tahoe)
+                    return Style.withAlpha((Style.theme?.clearGlassSurfaceActive ?? false) ? Style.theme.clearGlassBaseColor : DesignSystem.popupBg, Math.max(0.90, _popupAlpha));
+                return Style.tooltipSurface;
+            }
             radius: DesignSystem.tooltipRadius
             border.width: DesignSystem.material ? 0 : DesignSystem.borderWidth
             border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
@@ -217,7 +224,7 @@ Item {
             text: tooltip.text
             font.pixelSize: Style.fontSizeSmall
             font.family: Style.fontFamily
-            color: DesignSystem.paper ? DesignSystem.textColor : Style.tooltipText
+            color: (DesignSystem.paper || DesignSystem.tahoe) ? DesignSystem.textColor : Style.tooltipText
             textFormat: root.multiline ? Text.PlainText : Text.AutoText
             wrapMode: root.multiline ? Text.WrapAnywhere : Text.NoWrap
             maximumLineCount: root.multiline ? 2147483647 : 1

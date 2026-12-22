@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 FocusScope {
     id: root
@@ -17,7 +18,7 @@ FocusScope {
     property real scrimRadius: 0
     property vector4d scrimRadii: Qt.vector4d(scrimRadius, scrimRadius, scrimRadius, scrimRadius)
     property bool scrimVisible: true
-    property color surfaceColor: Style.cardSurface
+    property color surfaceColor: DesignSystem.material ? Style.cardSurface : DesignSystem.popupBg
     property Item initialFocusItem: null
     property Item returnFocusItem: null
     default property alias content: body.data
@@ -216,13 +217,13 @@ FocusScope {
             height: Math.max(0, Math.min(root.height - root.topMargin, root.sheetHeight >= 0 ? root.sheetHeight : header.y + root.titleExtent + body.implicitHeight + root.padding))
             x: (root.width - width) / 2
             y: root.height - (height - Math.max(0, Math.min(height, root.dragOffset))) * Math.max(0, Math.min(1, root.progress))
-            topLeftRadius: Style.cornerRadiusXL
-            topRightRadius: Style.cornerRadiusXL
+            topLeftRadius: DesignSystem.dialogRadius
+            topRightRadius: DesignSystem.dialogRadius
             bottomLeftRadius: width >= root.width ? root.scrimRadii.w : 0
             bottomRightRadius: width >= root.width ? root.scrimRadii.z : 0
             color: root.surfaceColor
-            border.width: Style.layerOutlineWidth
-            border.color: Style.outlineMedium
+            border.width: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+            border.color: DesignSystem.material ? Style.outlineMedium : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
             enabled: root.opened
 
             MouseArea {
@@ -291,7 +292,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.title
                     font.pixelSize: Style.fontSizeLarge
-                    font.weight: Style.fontWeightMedium
+                    font.weight: DesignSystem.headerFontWeight
                     color: Style.onSurface
                     elide: Text.ElideRight
                 }
