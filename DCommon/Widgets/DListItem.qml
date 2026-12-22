@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledButton {
     id: root
@@ -8,6 +9,7 @@ StyledButton {
     property color surfaceColor: Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
     property bool firstInGroup: true
     property bool lastInGroup: true
+    property bool showDivider: true
     property Item listView: ListView.view
     property bool externalHighlight: listView?.highlightSelection ?? false
     property var keyForwardTargets: []
@@ -34,19 +36,28 @@ StyledButton {
     }
     z: 1
 
-    implicitHeight: Style.listItemHeight
+    implicitHeight: DesignSystem.material ? Style.listItemHeight : DesignSystem.listItemHeight
     // a list view moves between its rows with the arrows; rows laid out by hand are only reachable with Tab
     focusPolicy: activeFocus || isSelected || listView === null ? Qt.StrongFocus : Qt.ClickFocus
     Accessible.role: Accessible.ListItem
     Accessible.selected: isSelected
-    color: externalHighlight ? "transparent" : isSelected || visualFocus ? (Style.macTahoeActive ? Style.macGlassControlFillStrong : Style.selectedContainer) : (Style.macTahoeActive ? Style.macGlassControlFill : root.surfaceColor)
-    border.width: externalHighlight ? 0 : (Style.macTahoeActive ? (firstInGroup ? 1 : 0) : Style.layerOutlineWidth)
-    border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
-    radius: Style.groupedListInnerRadius
-    topLeftRadius: firstInGroup ? Style.groupedListOuterRadius : radius
+    color: externalHighlight ? "transparent" : isSelected || visualFocus ? (DesignSystem.material ? Style.selectedContainer : DesignSystem.selectedFill) : (DesignSystem.material ? root.surfaceColor : DesignSystem.cardBg)
+    border.width: externalHighlight ? 0 : (DesignSystem.material ? Style.layerOutlineWidth : (DesignSystem.paper ? DesignSystem.borderWidth : (firstInGroup ? DesignSystem.borderWidth : 0)))
+    border.color: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
+    radius: DesignSystem.groupedListInnerRadius
+    topLeftRadius: firstInGroup ? DesignSystem.groupedListOuterRadius : radius
     topRightRadius: topLeftRadius
-    bottomLeftRadius: lastInGroup ? Style.groupedListOuterRadius : radius
+    bottomLeftRadius: lastInGroup ? DesignSystem.groupedListOuterRadius : radius
     bottomRightRadius: bottomLeftRadius
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: DesignSystem.dividerWidth
+        visible: DesignSystem.groupedListDivider && root.showDivider && !root.lastInGroup && !root.externalHighlight
+        color: DesignSystem.dividerColor
+    }
 
     Loader {
         active: root.listView?.highlightSelection ?? false

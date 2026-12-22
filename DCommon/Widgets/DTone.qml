@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 QtObject {
     id: root
@@ -7,15 +8,14 @@ QtObject {
     property string tone: ""
     property bool floatingWindow: false
 
-    // [patch lokal] macos tahoe ui mode
-    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
-    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
-    readonly property bool macTahoeSemantic: macTahoeActive && (Style.settings?.macTahoeAccentStyle ?? "semantic") === "semantic"
-    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
-    readonly property color macTahoeSurface: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.08 : 0.045) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.12 : 0.07)
-    readonly property color macTahoeText: macTahoeLight ? "#1d1d1f" : "#f5f5f7"
-    readonly property color macTahoeMuted: macTahoeLight ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(1, 1, 1, 0.68)
-    readonly property color macTahoeChip: macTahoeLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10)
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
+    readonly property bool macTahoeSemantic: DesignSystem.tahoeSemantic
+    readonly property bool macTahoeLight: DesignSystem.isLightMode
+    readonly property color macTahoeSurface: DesignSystem.cardBg
+    readonly property color macTahoeText: DesignSystem.textColor
+    readonly property color macTahoeMuted: DesignSystem.textMuted
+    readonly property color macTahoeChip: DesignSystem.controlFill
     readonly property bool tinted: !(macTahoeActive && macTahoeSemantic) && (tone === "primary" || tone === "secondary" || tone === "tertiary")
     readonly property color containerColor: {
         switch (tone) {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Item {
     id: root
@@ -12,7 +13,7 @@ Item {
     property real amp: 1.6
     property real phase: 0.0
     property bool isPlaying: false
-    property real currentAmp: (Style.macTahoeActive || !isPlaying) ? 0 : amp
+    property real currentAmp: (!DesignSystem.material || !isPlaying) ? 0 : amp
     property color trackColor: Style.withAlpha(Style.surfaceVariant, 0.40)
     property color fillColor: Style.primary
     property color playheadColor: Style.primary

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 Popup {
@@ -88,15 +89,26 @@ Popup {
     }
 
     background: Item {
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: DesignSystem.shadowOffsetX
+            anchors.topMargin: DesignSystem.shadowOffsetY
+            anchors.rightMargin: -DesignSystem.shadowOffsetX
+            anchors.bottomMargin: -DesignSystem.shadowOffsetY
+            visible: DesignSystem.paper
+            radius: DesignSystem.popupRadius
+            color: DesignSystem.shadowColor
+        }
+
         ElevationShadow {
             anchors.fill: parent
             level: Style.elevationLevel2
             fallbackOffset: Style.spacingXS
-            targetRadius: Style.cornerRadiusL
-            targetColor: Style.surfaceContainer
-            borderColor: Style.outlineMedium
-            borderWidth: Style.layerOutlineWidth
-            shadowEnabled: Style.elevationEnabled && Style.popoutElevationEnabled
+            targetRadius: DesignSystem.popupRadius
+            targetColor: DesignSystem.material ? Style.surfaceContainer : DesignSystem.popupBg
+            borderColor: DesignSystem.material ? Style.outlineMedium : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
+            borderWidth: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+            shadowEnabled: DesignSystem.elevationEnabled && Style.popoutElevationEnabled
         }
     }
 

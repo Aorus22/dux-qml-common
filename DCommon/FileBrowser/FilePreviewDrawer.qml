@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 import "FilePreview.js" as FilePreview
 
@@ -181,7 +182,9 @@ Item {
                 anchors.fill: parent
                 visible: content.active && drawer.resolved.length === 0
                 radius: FileBrowserMetrics.previewCardRadius
-                color: drawer.chipColor
+                color: DesignSystem.material ? drawer.chipColor : DesignSystem.cardBg
+                border.width: DesignSystem.material ? 0 : DesignSystem.borderWidth
+                border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
             }
 
             Column {

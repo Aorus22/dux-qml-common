@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 ScrollBar {
     id: scrollbar
@@ -43,9 +44,9 @@ ScrollBar {
     }
 
     contentItem: Rectangle {
-        implicitHeight: Style.scrollbarThickness
-        radius: Style.fullRadius(width, height)
-        color: Style.macTahoeActive ? (scrollbar.pressed ? Style.withAlpha(Style.macGlassTextColor, 0.55) : Style.withAlpha(Style.macGlassTextColor, 0.30)) : (scrollbar.pressed ? Style.primary : Style.outline)
+        implicitHeight: DesignSystem.scrollbarThickness
+        radius: DesignSystem.material ? Style.fullRadius(width, height) : Math.min(DesignSystem.scrollbarRadius, height / 2)
+        color: DesignSystem.material ? (scrollbar.pressed ? Style.primary : Style.outline) : (scrollbar.pressed ? Style.withAlpha(Style.onSurface, DesignSystem.paper ? 0.65 : 0.55) : Style.withAlpha(Style.onSurface, DesignSystem.paper ? 0.42 : 0.30))
     }
 
     background: Item {}

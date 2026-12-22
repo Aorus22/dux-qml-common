@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 import "PathCompletion.js" as PathCompletion
 
@@ -360,7 +361,9 @@ FocusScope {
         anchors.fill: parent
         visible: !bar.editing && !bar.connecting
         radius: FileBrowserMetrics.pathPillRadius
-        color: Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar))
+        color: DesignSystem.material ? Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar)) : DesignSystem.fieldBg
+        border.width: DesignSystem.material ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
+        border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
 
         Rectangle {
             anchors.fill: parent

@@ -148,7 +148,7 @@ Item {
     }
 
     readonly property string pathData: {
-        if (!validSize || (!hasFill && !outlined))
+        if (!visible || !validSize || (!hasFill && !outlined))
             return "";
         return circular ? _buildCirclePath(width, height, seed) : _buildRectPath(width, height, seed);
     }

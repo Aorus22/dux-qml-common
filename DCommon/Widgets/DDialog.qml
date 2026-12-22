@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import qs.DCommon.Common
+import qs.DCommon.Design
 import "../Common/FocusNavigation.js" as FocusNavigation
 
 FocusScope {
@@ -16,13 +17,13 @@ FocusScope {
     property bool popout: false
     property bool opened: true
     readonly property bool nativeWindow: windowControls !== null
-    property real contentSpacing: Style.macTahoeActive ? 10 : (nativeWindow || popout ? Style.spacingM : Style.spacingL)
-    property real actionSpacing: Style.macTahoeActive ? 12 : (nativeWindow || popout ? contentSpacing : Style.spacingXL)
-    property real padding: Style.macTahoeActive ? 16 : (nativeWindow || popout ? Style.spacingL : Style.spacingXL)
+    property real contentSpacing: DesignSystem.tahoe ? 10 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.spacingM : (nativeWindow || popout ? Style.spacingM : Style.spacingL))
+    property real actionSpacing: DesignSystem.tahoe ? 12 : (nativeWindow || popout ? contentSpacing : Style.spacingXL)
+    property real padding: DesignSystem.tahoe ? 16 : (DesignSystem.adwaita ? DesignSystem.spacingL : (nativeWindow || popout ? Style.spacingL : Style.spacingXL))
     property real maximumWidth: Style.dialogMaxWidth
     property real maximumHeight: Infinity
-    property color surfaceColor: nativeWindow ? Style.cardSurface : Style.hostSurface
-    property real surfaceRadius: Style.macTahoeActive ? 14 : (nativeWindow ? Style.windowRadius : Style.cornerRadiusXL)
+    property color surfaceColor: DesignSystem.material ? (nativeWindow ? Style.cardSurface : Style.hostSurface) : DesignSystem.popupBg
+    property real surfaceRadius: DesignSystem.dialogRadius
     default property alias content: body.data
     property alias actions: actionFlow.data
     property alias headerActions: header.actions
@@ -163,15 +164,26 @@ FocusScope {
                 }
             }
 
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: DesignSystem.shadowOffsetX
+                anchors.topMargin: DesignSystem.shadowOffsetY
+                anchors.rightMargin: -DesignSystem.shadowOffsetX
+                anchors.bottomMargin: -DesignSystem.shadowOffsetY
+                visible: !root.embedded && DesignSystem.paper
+                radius: root.surfaceRadius
+                color: DesignSystem.shadowColor
+            }
+
             ElevationShadow {
                 anchors.fill: parent
                 visible: !root.embedded
                 level: Style.elevationLevel3
                 targetRadius: root.surfaceRadius
                 targetColor: root.surfaceColor
-                borderWidth: Style.layerOutlineWidth
-                borderColor: Style.outlineMedium
-                shadowEnabled: Style.elevationEnabled
+                borderWidth: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+                borderColor: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
+                shadowEnabled: DesignSystem.elevationEnabled
             }
 
             MouseArea {

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 StyledButton {
@@ -24,8 +25,8 @@ StyledButton {
     }
 
     width: parent?.width ?? 0
-    implicitHeight: Style.menuRowHeight
-    radius: Style.cornerRadiusS
+    implicitHeight: DesignSystem.material ? Style.menuRowHeight : DesignSystem.menuItemHeight
+    radius: DesignSystem.tahoe ? 8 : (DesignSystem.adwaita ? 7 : (DesignSystem.paper ? 4 : Style.cornerRadiusS))
     color: "transparent"
 
     StateLayer {

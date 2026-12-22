@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell.Widgets
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Controls.Control {
     id: slider
@@ -49,18 +50,20 @@ Controls.Control {
     property int decimals: 0
     property bool alwaysShowValue: false
     property string size: "s"
-    // [patch lokal] macos tahoe ui mode
-    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
-    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
-    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool compactTrackStyle: macTahoeActive || adwaitaActive || paperActive
+    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
+    readonly property bool macTahoeLight: DesignSystem.isLightMode
     readonly property bool macTahoeCapsuleSlider: macTahoeActive && (insetIcon !== "" || size === "l" || size === "xl")
     readonly property bool macTahoeThick: macTahoeCapsuleSlider
-    readonly property real macTahoeKnobSize: macTahoeCapsuleSlider ? trackHeight : 16
-    readonly property color macTahoeTrackFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.10 : 0.065) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.16 : 0.11)
-    readonly property color macTahoeTrackBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.14 : 0.10) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.22 : 0.16)
+    readonly property real macTahoeKnobSize: macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeTrackBorder: DesignSystem.borderColor
     readonly property color macTahoeActiveFill: macTahoeLight ? Style.primary : Qt.rgba(1, 1, 1, 0.92)
-    readonly property real handleWidth: macTahoeActive ? macTahoeKnobSize : Style.sliderHandleWidth
-    readonly property real pressedHandleWidth: macTahoeActive ? macTahoeKnobSize : Style.sliderHandleWidthPressed
+    readonly property real handleWidth: compactTrackStyle ? (macTahoeCapsuleSlider ? trackHeight : DesignSystem.sliderHandleWidth) : Style.sliderHandleWidth
+    readonly property real pressedHandleWidth: compactTrackStyle ? handleWidth : Style.sliderHandleWidthPressed
     readonly property bool containsMouse: sliderMouseArea.containsMouse
     readonly property var focusTargets: [startIconLoader.action, insetAction.enabled ? insetAction : null, slider, endIconLoader.action].filter(item => item && item.enabled)
 
@@ -107,8 +110,8 @@ Controls.Control {
         }
     }
     property real trackHeight: {
-        if (macTahoeActive && !macTahoeCapsuleSlider)
-            return 4;
+        if (compactTrackStyle && !macTahoeCapsuleSlider)
+            return DesignSystem.sliderTrackHeight;
         switch (size) {
         case "s":
             return Style.sliderTrackHeightS;
@@ -123,8 +126,8 @@ Controls.Control {
         }
     }
     property real handleHeight: {
-        if (macTahoeActive && !macTahoeCapsuleSlider)
-            return 22;
+        if (compactTrackStyle && !macTahoeCapsuleSlider)
+            return DesignSystem.sliderHandleHeight;
         switch (size) {
         case "s":
             return Style.sliderHandleHeightS;
@@ -428,16 +431,16 @@ Controls.Control {
 
             StyledRect {
                 id: sliderHandle
-                z: slider.macTahoeActive ? 2 : 0
+                z: slider.compactTrackStyle ? 2 : 0
 
                 width: sliderMouseArea.pressed ? slider.pressedHandleWidth : slider.handleWidth
-                height: slider.macTahoeActive ? width : slider.handleHeight
+                height: slider.compactTrackStyle ? width : slider.handleHeight
                 radius: Style.fullRadius(width, height)
                 x: sliderTrack.handleLeft
                 anchors.verticalCenter: parent.verticalCenter
-                color: slider.macTahoeActive ? "#ffffff" : (slider.enabled ? slider.fillColor : Style.onSurface_38)
-                border.width: slider.macTahoeActive ? 1 : 0
-                border.color: slider.macTahoeActive ? Qt.rgba(0, 0, 0, 0.16) : "transparent"
+                color: slider.macTahoeActive ? "#ffffff" : (slider.adwaitaActive ? (DesignSystem.dark ? Style.withAlpha(Style.onSurface, 0.92) : "#ffffff") : (slider.paperActive ? DesignSystem.cardBg : (slider.enabled ? slider.fillColor : Style.onSurface_38)))
+                border.width: slider.paperActive ? DesignSystem.borderWidth : (slider.compactTrackStyle ? 1 : 0)
+                border.color: slider.paperActive ? DesignSystem.borderStrong : (slider.compactTrackStyle ? Style.withAlpha(Style.onSurface, 0.18) : "transparent")
 
                 Behavior on width {
                     enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None

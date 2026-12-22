@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 Row {
@@ -24,13 +25,15 @@ Row {
         required property bool leading
         property string iconName: ""
         property string tooltipText: ""
-        readonly property real outerRadius: Style.fullRadius(FileBrowserMetrics.navPairSegmentWidth, FileBrowserMetrics.controlSize)
+        readonly property real outerRadius: DesignSystem.tahoe ? height / 2 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.controlRadius : Style.fullRadius(FileBrowserMetrics.navPairSegmentWidth, FileBrowserMetrics.controlSize))
         readonly property real startRadius: leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
         readonly property real endRadius: leading ? FileBrowserMetrics.navPairInnerRadius : outerRadius
 
         width: FileBrowserMetrics.navPairSegmentWidth
         height: FileBrowserMetrics.controlSize
-        color: enabled ? Style.chipSurface : Style.onSurface_12
+        color: DesignSystem.material ? (enabled ? Style.chipSurface : Style.onSurface_12) : (enabled ? DesignSystem.controlFill : Style.onSurface_12)
+        border.width: DesignSystem.material ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
+        border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius
         topRightRadius: mirrored ? startRadius : endRadius

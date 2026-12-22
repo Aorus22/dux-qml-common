@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 StyledButton {
@@ -42,7 +43,9 @@ StyledButton {
     width: parent?.width ?? 0
     implicitHeight: Math.max(FileBrowserMetrics.sidebarRowHeight, labels.implicitHeight + Style.spacingM)
     radius: FileBrowserMetrics.sidebarRowRadius
-    color: dropZone.containsDrag ? Style.primaryContainer : selected ? Style.selectedContainer : "transparent"
+    color: dropZone.containsDrag ? Style.primaryContainer : selected ? (DesignSystem.material ? Style.selectedContainer : DesignSystem.controlFill) : "transparent"
+    border.width: DesignSystem.paper && selected ? DesignSystem.borderWidth : 0
+    border.color: DesignSystem.borderStrong
     Accessible.name: label
     Accessible.description: tooltipText
 
@@ -92,7 +95,7 @@ StyledButton {
             Rectangle {
                 anchors.fill: parent
                 radius: row.ringValue >= 0 ? width / 2 : Style.fullRadius(width, height)
-                color: row.showAction ? Style.primaryContainer : Style.withAlpha(Style.primary, Style.tonalTintAlpha)
+                color: row.showAction ? Style.primaryContainer : (DesignSystem.material ? Style.withAlpha(Style.primary, Style.tonalTintAlpha) : "transparent")
 
                 DSpinner {
                     anchors.centerIn: parent
@@ -170,7 +173,8 @@ StyledButton {
                 Layout.fillWidth: true
                 text: row.label
                 color: row.contentColor
-                font.pixelSize: Style.fontSizeMedium
+                font.pixelSize: DesignSystem.tahoe ? DesignSystem.fontSizeBody : Style.fontSizeMedium
+                font.weight: DesignSystem.tahoe && row.selected ? Font.DemiBold : Style.fontWeight
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
             }

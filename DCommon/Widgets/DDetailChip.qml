@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Rectangle {
     id: root
@@ -9,10 +10,10 @@ Rectangle {
 
     implicitWidth: content.implicitWidth + Style.spacingM * 2
     implicitHeight: Style.buttonHeightXS
-    radius: Style.macTahoeActive ? 6 : Style.cornerRadiusS
-    color: Style.macTahoeActive ? Style.macGlassControlFill : Style.floatingWindowFieldColor
-    border.width: Style.macTahoeActive ? 1 : Style.outlineWidth
-    border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.floatingWindowFieldBorderColor
+    radius: DesignSystem.material ? Style.cornerRadiusS : DesignSystem.chipRadius
+    color: DesignSystem.material ? Style.floatingWindowFieldColor : DesignSystem.controlFill
+    border.width: DesignSystem.material ? Style.outlineWidth : DesignSystem.borderWidth
+    border.color: DesignSystem.material ? Style.floatingWindowFieldBorderColor : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
     Accessible.role: Accessible.StaticText
     Accessible.name: label + ": " + value
 

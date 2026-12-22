@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledButton {
     id: root
@@ -11,8 +12,7 @@ StyledButton {
     property bool busy: false
     property var tooltipText: null
     property string tooltipSide: "top"
-    // [patch lokal] paper mode: torn-paper buttons
-    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
+    readonly property bool paperActive: DesignSystem.paper
 
     readonly property bool extended: text !== ""
     readonly property color containerColor: {
@@ -24,7 +24,7 @@ StyledButton {
         case "primary":
             return Style.primary;
         default:
-            return Style.macTahoeActive ? Style.macGlassControlFillStrong : Style.primaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.controlFillHover : Style.primaryContainer;
         }
     }
     readonly property color contentColor: {
@@ -36,15 +36,17 @@ StyledButton {
         case "primary":
             return Style.onPrimary;
         default:
-            return Style.macTahoeActive ? Style.macGlassTextColor : Style.onPrimaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.textColor : Style.onPrimaryContainer;
         }
     }
 
     paperSuppressSurface: paperActive
-    implicitHeight: Style.buttonHeightM
+    implicitHeight: DesignSystem.material ? Style.buttonHeightM : DesignSystem.buttonHeightM
     implicitWidth: extended ? Math.max(implicitHeight, contentRow.implicitWidth + Style.spacingL * 2) : implicitHeight
-    radius: Math.min(Style.cornerRadiusL, height / 2)
+    radius: DesignSystem.tahoe ? height / 2 : (DesignSystem.adwaita ? DesignSystem.cardRadius : (DesignSystem.paper ? DesignSystem.controlRadius : Math.min(Style.cornerRadiusL, height / 2)))
     color: containerColor
+    border.width: DesignSystem.tahoe ? 1 : 0
+    border.color: DesignSystem.tahoe ? DesignSystem.borderColor : "transparent"
     Accessible.name: text || tooltipText || iconName
 
     PaperCutout {

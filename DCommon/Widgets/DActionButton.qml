@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import "../Common/Contrast.js" as Contrast
 
 StyledButton {
@@ -20,12 +21,11 @@ StyledButton {
     property var shapeCurve: Style.expressiveCurves.standard
     property int stateDuration: Style.shorterDuration
     property var stateCurve: Style.expressiveCurves.standardDecel
-    // [patch lokal] macos tahoe ui mode
-    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
-    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
-    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
-    // [patch lokal] paper mode: torn-paper buttons
-    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
+    readonly property bool macTahoeLight: DesignSystem.isLightMode
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool adwaitaActive: DesignSystem.adwaita
 
     signal entered
     signal exited
@@ -37,7 +37,7 @@ StyledButton {
     paperSuppressSurface: paperActive
     implicitWidth: buttonSize
     implicitHeight: buttonSize
-    radius: macTahoeActive ? (Math.min(width, height) / 2) : (Style.buttonRadius(width, height, buttonSize, pressed, circular))
+    radius: macTahoeActive ? (Math.min(width, height) / 2) : (adwaitaActive && !circular ? DesignSystem.controlRadius : (Style.buttonRadius(width, height, buttonSize, pressed, circular)))
     color: enabled || backgroundColor.a === 0 ? backgroundColor : Style.onSurface_10
     Accessible.role: Accessible.Button
     Accessible.name: tooltipText || iconName

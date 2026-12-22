@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import qs.DCommon.Common
+import qs.DCommon.Design
 import "../Common/WheelInput.js" as WheelInput
 
 T.Control {
@@ -20,16 +21,17 @@ T.Control {
     property Item previousFocusTarget: null
     property bool tabHighlights: false
     property int highlightedIndex: -1
-    // [patch lokal] macos tahoe ui mode
-    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
-    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
-    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
-    readonly property color macTahoeTrackFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.085 : 0.055) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.11 : 0.07)
-    readonly property color macTahoeTrackBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.12 : 0.09) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.20 : 0.14)
-    readonly property color macTahoeActiveFill: macTahoeLight ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.24 : 0.18)
-    readonly property color macTahoeActiveBorder: macTahoeLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.28)
-    readonly property color macTahoeActiveText: macTahoeLight ? "#1d1d1f" : "#ffffff"
-    readonly property color macTahoeInactiveText: macTahoeLight ? Qt.rgba(0, 0, 0, 0.68) : Qt.rgba(1, 1, 1, 0.72)
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
+    readonly property bool macTahoeLight: DesignSystem.isLightMode
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeTrackBorder: DesignSystem.borderColor
+    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
+    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
+    readonly property color macTahoeActiveText: DesignSystem.textColor
+    readonly property color macTahoeInactiveText: DesignSystem.textMuted
 
     signal activated(int index)
     signal editRequested(int index)
@@ -223,13 +225,13 @@ T.Control {
                     Rectangle {
                         id: indicator
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: root.macTahoeActive ? 4 : destination.iconSlotY
-                        width: root.macTahoeActive ? Math.max(0, parent.width - 8) : Style.navigationIndicatorWidth
-                        height: root.macTahoeActive ? Math.max(0, parent.height - 8) : Style.navigationIndicatorHeight
-                        radius: root.macTahoeActive ? (root.vertical ? 14 : Math.min(height / 2, 18)) : Style.fullRadius(width, height)
-                        color: destination.selected ? (root.macTahoeActive ? root.macTahoeActiveFill : Style.selectedContainer) : "transparent"
-                        border.width: root.macTahoeActive && destination.selected ? 1 : 0
-                        border.color: root.macTahoeActiveBorder
+                        y: root.macTahoeActive || root.adwaitaActive || root.paperActive ? 4 : destination.iconSlotY
+                        width: root.macTahoeActive || root.adwaitaActive || root.paperActive ? Math.max(0, parent.width - 8) : Style.navigationIndicatorWidth
+                        height: root.macTahoeActive || root.adwaitaActive || root.paperActive ? Math.max(0, parent.height - 8) : Style.navigationIndicatorHeight
+                        radius: root.macTahoeActive ? (root.vertical ? DesignSystem.navItemRadius : Math.min(height / 2, 18)) : (root.adwaitaActive || root.paperActive ? DesignSystem.navItemRadius : Style.fullRadius(width, height))
+                        color: destination.selected ? (root.macTahoeActive ? root.macTahoeActiveFill : (root.adwaitaActive || root.paperActive ? DesignSystem.selectedFill : Style.selectedContainer)) : "transparent"
+                        border.width: (root.macTahoeActive || root.paperActive) && destination.selected ? (root.paperActive ? DesignSystem.borderWidth : 1) : 0
+                        border.color: root.paperActive ? DesignSystem.borderStrong : root.macTahoeActiveBorder
 
                         Behavior on color {
                             enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -254,7 +256,7 @@ T.Control {
                         name: destination.modelData?.icon ?? ""
                         size: Style.iconSize
                         filled: destination.selected
-                        color: root.macTahoeActive ? (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (destination.selected ? Style.onSelectedContainer : Style.onSurfaceVariant)
+                        color: root.macTahoeActive ? (DesignSystem.navIconAccent ? Style.primary : (destination.selected ? root.macTahoeActiveText : root.macTahoeInactiveText)) : (root.adwaitaActive || root.paperActive ? Style.onSurface : (destination.selected ? Style.onSelectedContainer : Style.onSurfaceVariant))
                         visible: !editButton.revealed
                     }
 

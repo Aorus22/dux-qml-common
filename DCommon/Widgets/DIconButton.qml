@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 DActionButton {
     id: root
@@ -15,9 +16,8 @@ DActionButton {
     readonly property bool filled: variant === "filled" || variant === "tonal" || (checkable && checked)
     readonly property real squareRadius: Style.buttonRadius(width, height, buttonSize, false, false)
     readonly property real roundRadius: Style.buttonRadius(width, height, buttonSize, false, true)
-    // [patch lokal] macos tahoe ui mode
-    readonly property color macTahoeIconFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.095 : 0.055) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.145 : 0.095)
-    readonly property color macTahoeIconBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.14 : 0.10) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.22 : 0.16)
+    readonly property color macTahoeIconFill: DesignSystem.controlFill
+    readonly property color macTahoeIconBorder: DesignSystem.borderColor
     readonly property real horizontalInset: {
         switch (widthMode) {
         case "narrow":
@@ -34,17 +34,21 @@ DActionButton {
     radius: {
         if (macTahoeActive)
             return Math.min(width, height) / 2;
+        if (adwaitaActive)
+            return round ? Math.min(width, height) / 2 : DesignSystem.controlRadius;
+        if (paperActive)
+            return DesignSystem.controlRadius;
         if (!Style.shapeMorph)
             return round ? roundRadius : squareRadius;
         if (pressed)
             return Style.buttonRadius(width, height, buttonSize, true, false);
         return round !== (checkable && checked) ? roundRadius : squareRadius;
     }
-    iconColor: macTahoeActive ? (checked ? "#ffffff" : (filled ? Style.onSurface : Style.onSurfaceVariant)) : (filled ? contentColor : Style.onSurfaceVariant)
+    iconColor: macTahoeActive ? (checked ? Style.onPrimary : (filled ? Style.onSurface : Style.onSurfaceVariant)) : (filled ? contentColor : Style.onSurfaceVariant)
     iconFilled: checkable && checked
-    backgroundColor: !enabled && filled ? Style.onSurface_10 : (macTahoeActive ? (checked ? Qt.rgba(Style.primary.r, Style.primary.g, Style.primary.b, 0.85) : (filled ? macTahoeIconFill : "transparent")) : (filled ? containerColor : "transparent"))
-    border.width: (macTahoeActive && !paperActive && filled) ? 1 : (variant === "outlined" && !checked ? Style.outlineWidth : 0)
-    border.color: (macTahoeActive && !paperActive && filled) ? (checked ? Qt.rgba(1, 1, 1, 0.24) : macTahoeIconBorder) : (enabled ? Style.outlineVariant : Style.onSurface_12)
+    backgroundColor: !enabled && filled ? Style.onSurface_10 : (macTahoeActive ? (checked ? Style.withAlpha(Style.primary, 0.85) : (filled ? macTahoeIconFill : "transparent")) : (adwaitaActive && variant === "tonal" ? DesignSystem.controlFill : (filled ? containerColor : "transparent")))
+    border.width: (macTahoeActive && !paperActive && filled) ? 1 : (variant === "outlined" && !checked ? (paperActive ? DesignSystem.borderWidth : Style.outlineWidth) : 0)
+    border.color: (macTahoeActive && !paperActive && filled) ? (checked ? Style.withAlpha(Style.onSurface, 0.24) : macTahoeIconBorder) : (paperActive ? DesignSystem.borderStrong : (enabled ? Style.outlineVariant : Style.onSurface_12))
     Accessible.checkable: checkable
     Accessible.checked: checked
 }

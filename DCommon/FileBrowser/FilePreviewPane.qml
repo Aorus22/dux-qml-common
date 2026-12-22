@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 import "FilePreview.js" as FilePreview
 
@@ -159,7 +160,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: FileBrowserMetrics.previewCardRadius
-        color: pane.surfaceColor
+        color: DesignSystem.material ? pane.surfaceColor : DesignSystem.cardBg
+        border.width: DesignSystem.material ? 0 : DesignSystem.borderWidth
+        border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
     }
 
     Item {

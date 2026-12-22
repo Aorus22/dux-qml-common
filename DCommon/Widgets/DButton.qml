@@ -1,5 +1,6 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledButton {
     id: root
@@ -35,8 +36,8 @@ StyledButton {
         return danger ? Style.onError : Style.buttonText;
     }
     property color focusRingColor: Style.focusRingColor
-    property int buttonHeight: Style.buttonHeightS
-    readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : Style.fontSizeMedium
+    property int buttonHeight: DesignSystem.material ? Style.buttonHeightS : DesignSystem.buttonHeightS
+    readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : (DesignSystem.tahoe ? DesignSystem.fontSizeBody : Style.fontSizeMedium)
     horizontalPadding: {
         if (buttonHeight <= Style.buttonHeightXS)
             return Style.spacingM;
@@ -49,16 +50,16 @@ StyledButton {
     property real minimumWidth: Style.buttonMinWidth
     property var tooltipText: null
     property string tooltipSide: "bottom"
-    // [patch lokal] macos tahoe ui mode
-    readonly property bool macTahoeActive: (Style.settings?.macTahoeUiEnabled ?? false) && !(Style.settings?.paperModeEnabled ?? false)
-    readonly property bool macTahoeTinted: macTahoeActive && (Style.settings?.macTahoeAppearance ?? "clear") === "tinted"
-    readonly property bool macTahoeSemantic: macTahoeActive && (Style.settings?.macTahoeAccentStyle ?? "semantic") === "semantic"
-    readonly property bool macTahoeLight: (Style.onSurface.r + Style.onSurface.g + Style.onSurface.b) < 1.5
+    // Driven by DesignSystem (falls back to legacy SettingsData flags when Theme.designStyle is unset)
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
+    readonly property bool macTahoeSemantic: DesignSystem.tahoeSemantic
+    readonly property bool macTahoeLight: DesignSystem.isLightMode
     readonly property bool macTahoeNeutralPill: macTahoeActive && macTahoeSemantic && hasContainer && variant !== "filled"
-    readonly property color macTahoeFill: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.095 : 0.055) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.145 : 0.095)
-    readonly property color macTahoeBorder: macTahoeLight ? Qt.rgba(0, 0, 0, macTahoeTinted ? 0.14 : 0.10) : Qt.rgba(1, 1, 1, macTahoeTinted ? 0.22 : 0.16)
-    // [patch lokal] paper mode: torn-paper buttons
-    readonly property bool paperActive: Style.settings?.paperModeEnabled ?? false
+    readonly property color macTahoeFill: DesignSystem.controlFill
+    readonly property color macTahoeBorder: DesignSystem.borderColor
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property bool adwaitaActive: DesignSystem.adwaita
 
     implicitWidth: Math.min(maximumWidth, Math.max(contentRow.implicitWidth + horizontalPadding * 2, minimumWidth))
     implicitHeight: wrapText ? Math.max(buttonHeight, contentRow.implicitHeight + Style.spacingS * 2) : buttonHeight
@@ -69,10 +70,10 @@ StyledButton {
     readonly property real pressedRadius: Style.buttonRadius(width, height, buttonHeight, true, shape === "round")
     property real pressProgress: pressed ? 1 : 0
     paperSuppressSurface: paperActive
-    radius: macTahoeActive ? (height / 2) : (restRadius + (pressedRadius - restRadius) * pressProgress)
-    color: !enabled && hasContainer ? Style.onSurface_10 : (macTahoeNeutralPill ? macTahoeFill : backgroundColor)
-    border.width: macTahoeNeutralPill ? 1 : (variant === "outlined" ? Style.outlineWidth : 0)
-    border.color: macTahoeNeutralPill ? macTahoeBorder : (enabled ? Style.outlineVariant : Style.onSurface_12)
+    radius: macTahoeActive ? (height / 2) : (adwaitaActive ? (shape === "round" && width <= height * 1.15 ? height / 2 : DesignSystem.controlRadius) : (paperActive ? DesignSystem.controlRadius : (restRadius + (pressedRadius - restRadius) * pressProgress)))
+    color: !enabled && hasContainer ? Style.onSurface_10 : (macTahoeNeutralPill ? macTahoeFill : (adwaitaActive && variant === "tonal" && !danger ? DesignSystem.controlFill : backgroundColor))
+    border.width: macTahoeNeutralPill ? 1 : (variant === "outlined" ? (paperActive ? DesignSystem.borderWidth : Style.outlineWidth) : 0)
+    border.color: macTahoeNeutralPill ? macTahoeBorder : (paperActive ? DesignSystem.borderStrong : (enabled ? Style.outlineVariant : Style.onSurface_12))
     scale: (enableScaleAnimation && pressed) ? Style.pressScale : 1.0
     Accessible.role: Accessible.Button
     Accessible.name: text || tooltipText || iconName
@@ -133,7 +134,7 @@ StyledButton {
         sourceComponent: StyledText {
             text: root.reserveText
             font.pixelSize: root.labelSize
-            font.weight: Style.fontWeightMedium
+            font.weight: DesignSystem.controlFontWeight
             wrapMode: Text.NoWrap
         }
     }
@@ -182,7 +183,7 @@ StyledButton {
             elide: root.wrapText ? Text.ElideNone : Text.ElideRight
             text: root.text
             font.pixelSize: root.labelSize
-            font.weight: Style.fontWeightMedium
+            font.weight: DesignSystem.controlFontWeight
             color: root.contentColor
             anchors.verticalCenter: parent.verticalCenter
         }

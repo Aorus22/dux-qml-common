@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 ColumnLayout {
     id: root
@@ -20,7 +21,7 @@ ColumnLayout {
 
     signal toggleRequested
 
-    spacing: Style.groupedListGap
+    spacing: DesignSystem.groupedListGap
     Layout.fillWidth: true
 
     StyledButton {
@@ -34,17 +35,17 @@ ColumnLayout {
 
         FocusRing {
             visible: headerRect.visualFocus
-            radius: Style.groupedListOuterRadius + Style.focusRingOffset
+            radius: DesignSystem.groupedListOuterRadius + Style.focusRingOffset
         }
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.max(titleRow.implicitHeight + Style.spacingM * 2, Style.listItemHeight)
-        topLeftRadius: Style.groupedListOuterRadius
-        topRightRadius: Style.groupedListOuterRadius
-        bottomLeftRadius: root.expanded ? Style.groupedListInnerRadius : Style.groupedListOuterRadius
-        bottomRightRadius: root.expanded ? Style.groupedListInnerRadius : Style.groupedListOuterRadius
-        color: Style.macTahoeActive ? Style.macGlassControlFill : Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
-        border.width: Style.macTahoeActive ? 1 : Style.layerOutlineWidth
-        border.color: Style.macTahoeActive ? Style.macGlassBorderColor : Style.outlineMedium
+        Layout.preferredHeight: Math.max(titleRow.implicitHeight + Style.spacingM * 2, DesignSystem.listItemHeight)
+        topLeftRadius: DesignSystem.groupedListOuterRadius
+        topRightRadius: DesignSystem.groupedListOuterRadius
+        bottomLeftRadius: root.expanded ? DesignSystem.groupedListInnerRadius : DesignSystem.groupedListOuterRadius
+        bottomRightRadius: root.expanded ? DesignSystem.groupedListInnerRadius : DesignSystem.groupedListOuterRadius
+        color: DesignSystem.material ? Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root)) : DesignSystem.cardBg
+        border.width: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+        border.color: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
 
         Behavior on bottomLeftRadius {
             enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -121,13 +122,13 @@ ColumnLayout {
         Rectangle {
             id: backgroundRect
             anchors.fill: parent
-            topLeftRadius: Style.groupedListInnerRadius
-            topRightRadius: Style.groupedListInnerRadius
-            bottomLeftRadius: Style.groupedListOuterRadius
-            bottomRightRadius: Style.groupedListOuterRadius
-            color: Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root))
-            border.width: Style.layerOutlineWidth
-            border.color: Style.outlineMedium
+            topLeftRadius: DesignSystem.groupedListInnerRadius
+            topRightRadius: DesignSystem.groupedListInnerRadius
+            bottomLeftRadius: DesignSystem.groupedListOuterRadius
+            bottomRightRadius: DesignSystem.groupedListOuterRadius
+            color: DesignSystem.material ? Style.foregroundColor(Style.cardSurface, Style.isFloatingWindow(root)) : DesignSystem.cardBg
+            border.width: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
+            border.color: DesignSystem.material ? Style.outlineMedium : DesignSystem.borderColor
             opacity: root.showBackground && root.expanded ? 1.0 : 0.0
             visible: root.showBackground
 

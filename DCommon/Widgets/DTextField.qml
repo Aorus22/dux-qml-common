@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 StyledRect {
     id: root
@@ -31,7 +32,7 @@ StyledRect {
     property alias validator: textInput.validator
     property alias maximumLength: textInput.maximumLength
     property string leftIconName: ""
-    property int leftIconSize: Style.macTahoeActive ? 16 : Style.iconSize
+    property int leftIconSize: DesignSystem.tahoe ? 16 : (DesignSystem.adwaita || DesignSystem.paper ? Style.iconSizeSmall : Style.iconSize)
     property color leftIconColor: Style.onSurfaceVariant
     property color leftIconFocusedColor: Style.primary
     property Component leadingContent: null
@@ -43,16 +44,16 @@ StyledRect {
     readonly property bool inputFocused: textInput.activeFocus || imeSink.activeFocus
     readonly property bool composing: textInput.inputMethodComposing || imeSink.inputMethodComposing
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: Style.macTahoeActive ? Style.macGlassControlFill : (expressive ? Style.surfaceContainerHigh : Style.chipSurface)
-    property color focusedBorderColor: expressive ? Style.focusRingColor : Style.primary
-    property color normalBorderColor: Style.macTahoeActive ? Style.macGlassBorderColor : (expressive ? Style.outlineMedium : outlined ? Style.outline : Style.outlineVariant)
+    property color backgroundColor: DesignSystem.material ? (expressive ? Style.surfaceContainerHigh : Style.chipSurface) : DesignSystem.fieldBg
+    property color focusedBorderColor: expressive ? Style.focusRingColor : DesignSystem.focusedBorderColor
+    property color normalBorderColor: DesignSystem.material ? (expressive ? Style.outlineMedium : outlined ? Style.outline : Style.outlineVariant) : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
     property color placeholderColor: Style.onSurfaceVariant
     property bool hidePlaceholderOnFocus: true
-    property real borderWidth: Style.macTahoeActive ? 1 : (expressive ? Style.layerOutlineWidth : Style.outlineWidth)
-    property real focusedBorderWidth: Style.macTahoeActive ? 2 : (expressive ? (Style.focusRingWidth > 0 ? Math.max(Style.outlineWidth, Style.focusRingWidth) : Style.layerOutlineWidth) : Style.outlineWidthFocused)
-    property real cornerRadius: Style.macTahoeActive ? fieldHeight / 2 : (expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS)
+    property real borderWidth: DesignSystem.tahoe ? 1 : (DesignSystem.paper ? DesignSystem.borderWidth : (DesignSystem.adwaita ? 1 : (expressive ? Style.layerOutlineWidth : Style.outlineWidth)))
+    property real focusedBorderWidth: DesignSystem.material ? (expressive ? (Style.focusRingWidth > 0 ? Math.max(Style.outlineWidth, Style.focusRingWidth) : Style.layerOutlineWidth) : Style.outlineWidthFocused) : DesignSystem.focusedBorderWidth
+    property real cornerRadius: DesignSystem.tahoe ? fieldHeight / 2 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.fieldRadius : (expressive ? Style.cornerRadiusXL : Style.cornerRadiusXS))
     property real controlHeight: expressive ? Style.buttonHeightM : Style.iconButtonSize
-    property real fieldHeight: Style.macTahoeActive ? 32 : Style.fieldHeight
+    property real fieldHeight: DesignSystem.material ? Style.fieldHeight : DesignSystem.fieldHeight
     property bool expressive: false
     property bool morph: false
     property bool busy: false

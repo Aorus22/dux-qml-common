@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 StyledButton {
@@ -17,7 +18,7 @@ StyledButton {
     property bool cut: false
     property bool renaming: false
     property var hitTargets: []
-    property real contentRadius: Style.groupedListInnerRadius
+    property real contentRadius: DesignSystem.material ? Style.groupedListInnerRadius : (DesignSystem.tahoe ? 10 : (DesignSystem.adwaita ? 8 : 6))
 
     readonly property bool dropTarget: isDir && !renaming && dropZone.containsDrag
     readonly property color contentColor: selected ? Style.onSelectedContainer : dropTarget ? Style.onPrimaryContainer : Style.surfaceText
@@ -53,7 +54,9 @@ StyledButton {
 
     focusPolicy: Qt.NoFocus
     radius: contentRadius
-    color: selected ? Style.selectedContainer : dropTarget ? Style.primaryContainer : "transparent"
+    color: selected ? (DesignSystem.material ? Style.selectedContainer : DesignSystem.selectedFill) : dropTarget ? Style.primaryContainer : "transparent"
+    border.width: DesignSystem.paper && selected ? DesignSystem.borderWidth : 0
+    border.color: DesignSystem.borderStrong
     Accessible.name: path.substring(path.lastIndexOf("/") + 1)
     Accessible.selected: selected
 

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Singleton {
     readonly property int densityLevel: Style.densityLevel
@@ -16,12 +17,12 @@ Singleton {
     readonly property real controlSize: Style.buttonHeightS + densityStepS
     readonly property real controlSpacing: Style.spacingS
     readonly property real navPairSegmentWidth: controlSize + Style.spacingS
-    readonly property real navPairInnerRadius: Style.cornerRadiusS
-    readonly property real navPairGap: Style.spacingXXS
+    readonly property real navPairInnerRadius: DesignSystem.tahoe ? 0 : (DesignSystem.adwaita || DesignSystem.paper ? 0 : Style.cornerRadiusS)
+    readonly property real navPairGap: DesignSystem.tahoe || DesignSystem.adwaita || DesignSystem.paper ? 0 : Style.spacingXXS
 
     readonly property real pathBarSpacing: Style.spacingXS
-    readonly property real pathPillHeight: Style.buttonHeightXS
-    readonly property real pathPillRadius: Style.cornerRadiusS
+    readonly property real pathPillHeight: DesignSystem.material ? Style.buttonHeightXS : Math.max(DesignSystem.buttonHeightXS - 2, 24)
+    readonly property real pathPillRadius: DesignSystem.tahoe ? 999 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.controlRadius : Style.cornerRadiusS)
     readonly property real pathPillPadding: Style.spacingS
     readonly property real pathPillSpacing: Style.spacingXS
     readonly property real pathIconSize: Style.iconSizeSmall
@@ -35,7 +36,7 @@ Singleton {
     readonly property real columnPaneMaxWidth: Style.sidebarWidth * 2.5
     readonly property real gridTilePadding: Style.spacingM
     readonly property real gridTileVerticalPadding: Math.max(Style.spacingS, Style.spacingM + densityStepS)
-    readonly property real gridTileRadius: Style.cornerRadiusL
+    readonly property real gridTileRadius: DesignSystem.material ? Style.cornerRadiusL : DesignSystem.cardRadius
     readonly property real gridGap: Style.spacingM
     readonly property real gridNameSpacing: Style.spacingXS
 
@@ -49,7 +50,7 @@ Singleton {
     readonly property real previewInfoRatio: 0.5
     readonly property int previewRefreshInterval: 1000
     readonly property int previewImagePool: 4
-    readonly property real previewCardRadius: Style.cornerRadiusL
+    readonly property real previewCardRadius: DesignSystem.material ? Style.cornerRadiusL : DesignSystem.cardRadius
     readonly property real previewCardPadding: Style.spacingL
     readonly property real previewKeyStep: Style.spacingXL
     readonly property real previewStripHeight: gridIconSizes[1]
@@ -102,16 +103,16 @@ Singleton {
     readonly property real skeletonOpacity: Style.pendingOpacity
     readonly property real rubberBandMinimum: Style.spacingS
 
-    readonly property real sidebarWidth: Style.sidebarWidth
+    readonly property real sidebarWidth: DesignSystem.material ? Style.sidebarWidth : DesignSystem.sidebarWidth
     readonly property int sidebarBreakpoint: Style.mediumBreakpoint
-    readonly property real sidebarPadding: Style.spacingM
+    readonly property real sidebarPadding: DesignSystem.tahoe ? 10 : Style.spacingM
     readonly property real sidebarIconSize: Style.buttonHeightXS + densityStepS
-    readonly property real sidebarRowHeight: Math.max(Style.buttonHeightXS, Style.buttonHeightS + densityStepM)
-    readonly property real sidebarRowRadius: Style.cornerRadiusM
-    readonly property real sidebarRowGap: Math.max(0, Style.groupedListGap + densityLevel * Style.spacingXXS)
+    readonly property real sidebarRowHeight: DesignSystem.material ? Math.max(Style.buttonHeightXS, Style.buttonHeightS + densityStepM) : DesignSystem.navItemHeight
+    readonly property real sidebarRowRadius: DesignSystem.material ? Style.cornerRadiusM : DesignSystem.navItemRadius
+    readonly property real sidebarRowGap: DesignSystem.material ? Math.max(0, Style.groupedListGap + densityLevel * Style.spacingXXS) : 2
     readonly property real sidebarGlyphSize: densityLevel < -1 ? Style.iconSizeSmall : Style.iconSizeMedium
     readonly property real usageWarnRatio: 0.9
-    readonly property real paneRadius: Style.windowRadius
+    readonly property real paneRadius: DesignSystem.windowRadius
     readonly property real paneMargin: Style.spacingM
     readonly property real paneMarginHorizontal: Style.spacingL
     readonly property real menuWidth: Style.spacingXL * 9
