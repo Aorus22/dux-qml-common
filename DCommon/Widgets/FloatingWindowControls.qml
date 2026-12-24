@@ -10,8 +10,9 @@ Item {
     readonly property bool canMaximize: targetWindow.minimumSize.width !== targetWindow.maximumSize.width || targetWindow.minimumSize.height !== targetWindow.maximumSize.height
     readonly property bool canMinimize: targetWindow.minimized !== undefined && Compositor.supportsMinimize
     property bool forceClientDecorations: false
-    readonly property bool ownDecorations: forceClientDecorations || Host.ownWindowDecorations
-    readonly property bool frameless: forceClientDecorations || (ownDecorations && Compositor.desktop === "kde")
+    property bool customHeader: false
+    readonly property bool ownDecorations: forceClientDecorations || customHeader || Host.ownWindowDecorations
+    readonly property bool frameless: forceClientDecorations || customHeader || (ownDecorations && Compositor.desktop === "kde")
     readonly property var backingWindow: Window.window
 
     anchors.fill: parent

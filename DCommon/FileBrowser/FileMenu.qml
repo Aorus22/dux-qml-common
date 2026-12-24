@@ -76,8 +76,8 @@ Popup {
         highlight(last ? items[items.length - 1] : items[0]);
     }
 
-    width: FileBrowserMetrics.menuWidth
-    padding: Style.spacingXS
+    width: DesignSystem.tahoe ? Math.max(FileBrowserMetrics.menuWidth, 212) : FileBrowserMetrics.menuWidth
+    padding: DesignSystem.tahoe ? 4 : Style.spacingXS
     margins: 0
     modal: true
     dim: false
@@ -104,9 +104,9 @@ Popup {
             anchors.fill: parent
             level: Style.elevationLevel2
             fallbackOffset: Style.spacingXS
-            targetRadius: DesignSystem.popupRadius
+            targetRadius: DesignSystem.tahoe ? 11 : DesignSystem.popupRadius
             targetColor: DesignSystem.material ? Style.surfaceContainer : DesignSystem.popupBg
-            borderColor: DesignSystem.material ? Style.outlineMedium : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
+            borderColor: DesignSystem.material ? Style.outlineMedium : (DesignSystem.paper ? DesignSystem.borderStrong : (DesignSystem.tahoe ? Style.withAlpha(DesignSystem.textColor, DesignSystem.dark ? 0.16 : 0.12) : DesignSystem.borderColor))
             borderWidth: DesignSystem.material ? Style.layerOutlineWidth : DesignSystem.borderWidth
             shadowEnabled: DesignSystem.elevationEnabled && Style.popoutElevationEnabled
         }

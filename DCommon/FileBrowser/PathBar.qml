@@ -15,6 +15,7 @@ FocusScope {
     property bool editing: false
     property bool editable: true
     property bool flat: false
+    readonly property real trailWidth: pills.width + strip.inset * 2
     signal editRequested
     property bool jumpMode: false
     property bool connecting: false
@@ -361,8 +362,8 @@ FocusScope {
         anchors.fill: parent
         visible: !bar.editing && !bar.connecting
         radius: FileBrowserMetrics.pathPillRadius
-        color: DesignSystem.material ? Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar)) : DesignSystem.fieldBg
-        border.width: DesignSystem.material ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
+        color: bar.flat || DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? "transparent" : (DesignSystem.material ? Style.foregroundColor(bar.chipColor, Style.isFloatingWindow(bar)) : DesignSystem.fieldBg)
+        border.width: bar.flat || DesignSystem.material || (DesignSystem.tahoe && !DesignSystem.hasExplicitStyle) ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
         border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
 
         Rectangle {
@@ -434,7 +435,7 @@ FocusScope {
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: segment.index > 0
-                            text: "/"
+                            text: bar.flat && DesignSystem.tahoe ? (I18n.isRtl ? "‹" : "›") : "/"
                             color: Style.outline
                             font.pixelSize: Style.fontSizeMedium
                         }

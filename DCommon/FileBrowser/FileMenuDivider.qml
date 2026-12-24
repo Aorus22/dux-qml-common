@@ -1,14 +1,15 @@
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Design
 
 Item {
     width: parent?.width ?? 0
-    height: FileBrowserMetrics.menuDividerHeight
+    height: DesignSystem.tahoe ? 7 : FileBrowserMetrics.menuDividerHeight
 
     Rectangle {
         anchors.centerIn: parent
-        width: parent.width - Style.spacingM * 2
+        width: parent.width - (DesignSystem.tahoe ? 12 : Style.spacingM * 2)
         height: Style.dividerWidth
-        color: Style.outlineVariant
+        color: DesignSystem.tahoe ? Style.withAlpha(DesignSystem.textColor, DesignSystem.dark ? 0.12 : 0.10) : Style.outlineVariant
     }
 }

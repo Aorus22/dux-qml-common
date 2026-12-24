@@ -31,6 +31,16 @@ T.Control {
     readonly property color macTahoeActiveText: DesignSystem.textColor
     readonly property color macTahoeInactiveText: DesignSystem.textMuted
 
+    readonly property bool macTahoeActive: DesignSystem.tahoe
+    readonly property bool adwaitaActive: DesignSystem.adwaita
+    readonly property bool paperActive: DesignSystem.paper
+    readonly property color macTahoeTrackFill: DesignSystem.controlFill
+    readonly property color macTahoeTrackBorder: DesignSystem.borderColor
+    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
+    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
+    readonly property color macTahoeActiveText: DesignSystem.textColor
+    readonly property color macTahoeInactiveText: DesignSystem.textMuted
+
     signal tabClicked(int index)
     signal actionTriggered(int index)
 

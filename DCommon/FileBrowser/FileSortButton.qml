@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Row {
     id: control
+    property bool grouped: false
 
     property string sortKey: "name"
     property bool descending: false
@@ -58,13 +59,13 @@ Row {
         property bool round: false
         property string tooltipText: ""
 
-        readonly property real outerRadius: DesignSystem.tahoe ? height / 2 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.controlRadius : Style.fullRadius(width, height))
-        readonly property real startRadius: round || leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
-        readonly property real endRadius: round || !leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius
+        readonly property real outerRadius: DesignSystem.tahoe ? (DesignSystem.hasExplicitStyle ? height / 2 : 7) : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.controlRadius : Style.fullRadius(width, height))
+        readonly property real startRadius: DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? 7 : (round || leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
+        readonly property real endRadius: DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? 7 : (round || !leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
 
         height: FileBrowserMetrics.controlSize
-        color: DesignSystem.material ? Style.chipSurface : DesignSystem.controlFill
-        border.width: DesignSystem.material ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
+        color: control.grouped || DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? "transparent" : (DesignSystem.material ? Style.chipSurface : DesignSystem.controlFill)
+        border.width: control.grouped || DesignSystem.material || (DesignSystem.tahoe && !DesignSystem.hasExplicitStyle) ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
         border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
         topLeftRadius: mirrored ? endRadius : startRadius
         bottomLeftRadius: mirrored ? endRadius : startRadius
@@ -120,7 +121,7 @@ Row {
         id: keySegment
 
         leading: true
-        width: control.showLabel ? Math.max(FileBrowserMetrics.navPairSegmentWidth, keyRow.implicitWidth + Style.spacingL * 2) : FileBrowserMetrics.navPairSegmentWidth
+        width: control.grouped ? height : control.showLabel ? Math.max(FileBrowserMetrics.navPairSegmentWidth, keyRow.implicitWidth + Style.spacingL * 2) : FileBrowserMetrics.navPairSegmentWidth
         tooltipText: control.showLabel ? "" : I18n.tr("Sort By", "file browser sort menu section header")
         Accessible.name: I18n.tr("Sort By", "file browser sort menu section header")
         Accessible.description: control.current.label
