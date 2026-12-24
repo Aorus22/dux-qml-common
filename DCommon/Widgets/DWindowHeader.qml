@@ -18,6 +18,7 @@ Item {
     property string iconName: "" // !TODO: plugin compat, the header no longer draws an icon
     property bool closeEnabled: true
     property string closeTooltipText: ""
+    property bool compactOverlay: false
     default property alias actions: extraActions.data
 
     readonly property bool compositorDecorated: controls !== null && !(controls.ownDecorations ?? Host.ownWindowDecorations)
@@ -30,23 +31,32 @@ Item {
 
     signal closeRequested
 
-    implicitHeight: collapsed ? verticalPadding : Math.max(buttons.implicitHeight, titleColumn.implicitHeight) + verticalPadding * 2
+    implicitWidth: compactOverlay ? buttons.implicitWidth + edgeInset * 2 : 0
+    implicitHeight: collapsed ? (compactOverlay ? 0 : verticalPadding) : (compactOverlay ? buttons.implicitHeight + verticalPadding * 2 : Math.max(buttons.implicitHeight, titleColumn.implicitHeight) + verticalPadding * 2)
     height: implicitHeight
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
+    readonly property bool isTahoe: DesignSystem.tahoe
+
+    HoverHandler {
+        id: buttonsHover
+        target: buttons
+    }
+
     component WindowButton: DActionButton {
-        buttonSize: DesignSystem.material ? Style.buttonHeightXS : Math.max(DesignSystem.windowButtonSize, 24)
-        iconSize: DesignSystem.tahoe ? 11 : Style.iconSizeSmall
-        iconColor: Style.onSurfaceVariant
-        backgroundColor: DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.paper ? DesignSystem.cardBg : "transparent")
+        property color tahoeColor: "transparent"
+        buttonSize: root.isTahoe ? Math.round(DesignSystem.windowButtonSize) : (DesignSystem.material ? Style.buttonHeightXS : Math.max(DesignSystem.windowButtonSize, 24))
+        iconSize: root.isTahoe ? 9 : Style.iconSizeSmall
+        iconColor: root.isTahoe ? (buttonsHover.hovered ? Qt.rgba(0, 0, 0, 0.72) : "transparent") : Style.onSurfaceVariant
+        backgroundColor: root.isTahoe ? tahoeColor : (DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.paper ? DesignSystem.cardBg : "transparent"))
         border.width: DesignSystem.paper ? 1 : 0
         border.color: DesignSystem.paper ? DesignSystem.borderColor : "transparent"
     }
 
     Rectangle {
         anchors.fill: parent
-        visible: DesignSystem.adwaita || DesignSystem.paper
+        visible: !root.compactOverlay && (DesignSystem.adwaita || DesignSystem.paper)
         color: DesignSystem.headerBg
     }
 
@@ -55,7 +65,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: DesignSystem.dividerWidth
-        visible: DesignSystem.paper
+        visible: !root.compactOverlay && DesignSystem.paper
         color: DesignSystem.dividerColor
     }
 
@@ -65,7 +75,7 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.rightMargin: Style.spacingM
-        enabled: root.controls !== null && !root.compositorDecorated
+        enabled: !root.compactOverlay && root.controls !== null && !root.compositorDecorated
         onPressed: root.controls.tryStartMove()
         onDoubleClicked: root.controls.tryToggleMaximize()
     }
@@ -76,7 +86,7 @@ Item {
         x: root.centered ? (root.width - width) / 2 : (LayoutMirroring.enabled ? root.buttonsReserve : root.edgeInset)
         anchors.verticalCenter: parent.verticalCenter
         spacing: Style.spacingXS
-        visible: !root.compositorDecorated
+        visible: !root.compactOverlay && !root.compositorDecorated
 
         StyledText {
             width: parent.width
@@ -106,7 +116,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: root.edgeInset
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Style.windowInset
+        spacing: root.isTahoe ? DesignSystem.windowButtonSpacing : Style.windowInset
 
         Row {
             id: extraActions
@@ -117,6 +127,7 @@ Item {
         WindowButton {
             objectName: "minimizeWindow"
             visible: !root.compositorDecorated && (root.controls?.canMinimize ?? false)
+            tahoeColor: "#febc2e"
             iconName: "minimize"
             Accessible.name: I18n.tr("Minimize")
             onClicked: root.controls.tryMinimize()
@@ -125,6 +136,7 @@ Item {
         WindowButton {
             objectName: "maximizeWindow"
             visible: !root.compositorDecorated && (root.controls?.canMaximize ?? false)
+            tahoeColor: "#28c840"
             iconName: root.controls?.targetWindow?.maximized ? "fullscreen_exit" : "fullscreen"
             Accessible.name: root.controls?.targetWindow?.maximized ? I18n.tr("Restore") : I18n.tr("Maximize")
             onClicked: root.controls.tryToggleMaximize()
@@ -134,9 +146,10 @@ Item {
             objectName: "closeWindow"
             visible: !root.compositorDecorated
             enabled: root.closeEnabled
+            tahoeColor: "#ff5f57"
             iconName: "close"
-            backgroundColor: DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.tahoe ? Qt.rgba(1, 0.37, 0.34, 0.92) : (DesignSystem.paper ? DesignSystem.cardBg : Style.secondaryContainer))
-            iconColor: DesignSystem.tahoe ? Qt.rgba(0, 0, 0, 0.72) : (DesignSystem.adwaita || DesignSystem.paper ? Style.onSurface : Style.onSecondaryContainer)
+            backgroundColor: root.isTahoe ? tahoeColor : (DesignSystem.adwaita ? DesignSystem.controlFill : (DesignSystem.paper ? DesignSystem.cardBg : Style.secondaryContainer))
+            iconColor: root.isTahoe ? (buttonsHover.hovered ? Qt.rgba(0, 0, 0, 0.72) : "transparent") : (DesignSystem.adwaita || DesignSystem.paper ? Style.onSurface : Style.onSecondaryContainer)
             tooltipText: root.closeTooltipText || null
             Accessible.name: root.closeTooltipText || I18n.tr("Close")
             onClicked: root.closeRequested()

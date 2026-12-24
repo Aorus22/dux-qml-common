@@ -273,7 +273,7 @@ var metricsTable = {
         windowButtonSize: 14,
         windowButtonSpacing: 9,
         windowControlsStyle: "tahoe",
-        windowControlsSide: "left",
+        windowControlsSide: "right",
 
         navItemHeight: 34,
         navIconAccent: true,

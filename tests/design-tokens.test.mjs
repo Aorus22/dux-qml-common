@@ -31,7 +31,7 @@ test("all four styles expose distinct radii, chrome, motion, and control tokens"
 
     assert.equal(adwaita.sidebarFloating, false);
     assert.equal(tahoe.sidebarFloating, true);
-    assert.equal(tahoe.windowControlsSide, "left");
+    assert.equal(tahoe.windowControlsSide, "right");
     assert.equal(adwaita.windowControlsSide, "right");
 
     assert.equal(material.enableRipples, true);
