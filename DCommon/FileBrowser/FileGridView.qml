@@ -90,7 +90,7 @@ DGridView {
     keyNavigationEnabled: false
     activeFocusOnTab: false
     cellWidth: Math.floor(width / columnsPerRow)
-    cellHeight: iconSize + labelLineHeight * 3 + FileBrowserMetrics.gridTileVerticalPadding * 2 + FileBrowserMetrics.gridNameSpacing * 2
+    cellHeight: iconSize + labelLineHeight * 2 + Math.ceil(sizeMetrics.lineSpacing) + FileBrowserMetrics.gridTileVerticalPadding * 2 + FileBrowserMetrics.gridNameSpacing * 2
     cacheBuffer: Math.max(0, height)
     currentIndex: -1
     reuseItems: false
@@ -100,7 +100,15 @@ DGridView {
 
         font.family: Style.fontFor("ui")
         font.weight: Style.fontWeightFor("ui")
-        font.pixelSize: Style.fontSizeSmall
+        font.pixelSize: Style.fontSizeLarge
+    }
+
+    FontMetrics {
+        id: sizeMetrics
+
+        font.family: Style.fontFor("ui")
+        font.weight: Style.fontWeightFor("ui")
+        font.pixelSize: Style.fontSizeMedium
     }
 
     TextEdit {

@@ -69,7 +69,7 @@ FileItemSurface {
             text: tile.highlight === "" ? (tile.view?.fitName(shown, tile.isDir) ?? shown) : FileFormat.highlight(shown, tile.highlight, tile.selected ? tile.contentColor : Style.primary)
             textFormat: tile.highlight === "" ? Text.PlainText : Text.StyledText
             color: tile.contentColor
-            font.pixelSize: Style.fontSizeSmall
+            font.pixelSize: Style.fontSizeLarge
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             maximumLineCount: 2
@@ -83,7 +83,7 @@ FileItemSurface {
             visible: !tile.renaming && !tile.isDir && tile.size >= 0
             text: FileFormat.size(tile.size)
             color: tile.supportingColor
-            font.pixelSize: Style.fontSizeSmall
+            font.pixelSize: Style.fontSizeMedium
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }

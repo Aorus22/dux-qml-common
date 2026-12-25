@@ -18,7 +18,7 @@ Column {
     StyledText {
         text: section.title
         color: Style.primary
-        font.pixelSize: Style.fontSizeMedium
+        font.pixelSize: Style.fontSizeLarge
         font.weight: Style.fontWeightMedium
         leftPadding: Style.spacingM
         bottomPadding: Style.spacingXXS
@@ -36,7 +36,7 @@ Column {
         visible: section.showEmpty && section.emptyText !== ""
         text: section.emptyText
         color: Style.surfaceVariantText
-        font.pixelSize: Style.fontSizeSmall
+        font.pixelSize: Style.fontSizeMedium
         leftPadding: Style.spacingM
         rightPadding: Style.spacingM
         wrapMode: Text.Wrap

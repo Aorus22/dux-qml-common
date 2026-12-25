@@ -173,7 +173,7 @@ StyledButton {
                 Layout.fillWidth: true
                 text: row.label
                 color: row.contentColor
-                font.pixelSize: DesignSystem.tahoe ? DesignSystem.fontSizeBody : Style.fontSizeMedium
+                font.pixelSize: Style.fontSizeLarge
                 font.weight: DesignSystem.tahoe && row.selected ? Font.DemiBold : Style.fontWeight
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
@@ -184,7 +184,7 @@ StyledButton {
                 visible: row.subtitle !== ""
                 text: row.subtitle
                 color: row.selected || !row.enabled ? row.contentColor : Style.onSurfaceVariant
-                font.pixelSize: Style.fontSizeSmall
+                font.pixelSize: Style.fontSizeMedium
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
             }

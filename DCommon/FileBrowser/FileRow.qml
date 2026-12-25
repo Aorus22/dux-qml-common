@@ -92,7 +92,7 @@ FileItemSurface {
                 horizontalAlignment: FileColumns.specFor(modelData)?.align ?? Text.AlignLeft
                 text: FileColumns.value(modelData, row.entry, row.childCount)
                 color: row.supportingColor
-                font.pixelSize: Style.fontSizeSmall
+                font.pixelSize: Style.fontSizeMedium
                 elide: Text.ElideRight
             }
         }
@@ -125,7 +125,7 @@ FileItemSurface {
         text: FileFormat.highlight(FileFormat.shownName(row.displayName, row.name, row.isDir), row.highlight, row.selected ? row.contentColor : Style.primary)
         textFormat: row.highlight === "" ? Text.PlainText : Text.StyledText
         color: row.contentColor
-        font.pixelSize: Style.fontSizeMedium
+        font.pixelSize: Style.fontSizeLarge
         wrapMode: Text.NoWrap
         elide: Text.ElideMiddle
     }
