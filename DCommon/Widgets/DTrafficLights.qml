@@ -52,14 +52,6 @@ Row {
     }
 
     Dot {
-        objectName: "closeWindow"
-        dotColor: "#ff5f57"
-        glyph: "close"
-        Accessible.name: I18n.tr("Close")
-        onTriggered: root.closeRequested()
-    }
-
-    Dot {
         objectName: "minimizeWindow"
         visible: root.controls?.canMinimize ?? false
         dotColor: "#febc2e"
@@ -75,5 +67,13 @@ Row {
         glyph: root.maximized ? "fullscreen_exit" : "add"
         Accessible.name: root.maximized ? I18n.tr("Restore") : I18n.tr("Maximize")
         onTriggered: root.controls.tryToggleMaximize()
+    }
+
+    Dot {
+        objectName: "closeWindow"
+        dotColor: "#ff5f57"
+        glyph: "close"
+        Accessible.name: I18n.tr("Close")
+        onTriggered: root.closeRequested()
     }
 }
