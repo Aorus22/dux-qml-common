@@ -139,9 +139,11 @@ StyledRect {
     }
 
     readonly property real labelBandHeight: Math.round(Style.fontSizeSmall * 1.4) + Style.spacingXS * 2
-    readonly property bool labelFloated: root.inputFocused || text.length > 0 || root.composing
+    // The Tahoe capsule is too low and too round to carry a label on its border
+    readonly property bool stackedLabel: DesignSystem.tahoe && outlined && labelText !== ""
+    readonly property bool labelFloated: stackedLabel || root.inputFocused || text.length > 0 || root.composing
     readonly property real labelProgress: Math.max(0, Math.min(1, labelMotion.value))
-    readonly property real containerTop: outlined && labelText ? Style.outlinedFieldLabelLineHeight / 2 : 0
+    readonly property real containerTop: stackedLabel ? Style.outlinedFieldLabelLineHeight + Style.spacingXS : outlined && labelText ? Style.outlinedFieldLabelLineHeight / 2 : 0
     readonly property string shownPlaceholderText: expressive && labelText ? labelText : placeholderText
     readonly property string shownSupportingText: supportingText || (expressive && labelText ? placeholderText : "")
     readonly property real supportingHeight: shownSupportingText ? supportingLabel.implicitHeight + Style.spacingXS : 0
@@ -242,11 +244,11 @@ StyledRect {
     readonly property color outlineColor: outlinePaint.value
     readonly property color labelColor: labelPaint.value
     readonly property real cutoutCenter: fieldLabel.x + fieldLabel.width / 2
-    readonly property real cutoutHalfWidth: labelText ? (fieldLabel.width / 2 + Style.spacingXS) * labelProgress : 0
+    readonly property real cutoutHalfWidth: labelText && !stackedLabel ? (fieldLabel.width / 2 + Style.spacingXS) * labelProgress : 0
     readonly property real cutoutStart: Math.max(0, cutoutCenter - cutoutHalfWidth)
     readonly property real cutoutEnd: Math.min(width, cutoutCenter + cutoutHalfWidth)
     readonly property real labelTop: fieldLabel.y + (fieldLabel.height - labelGlyph.height * fieldLabel.textScale) / 2
-    readonly property real cutoutBottom: containerTop + (labelText ? Math.max(0, containerTop + outlineStrokeWidth - labelTop) : 0)
+    readonly property real cutoutBottom: containerTop + (labelText && !stackedLabel ? Math.max(0, containerTop + outlineStrokeWidth - labelTop) : 0)
 
     component FieldOutline: Rectangle {
         x: -parent.x
@@ -417,11 +419,11 @@ StyledRect {
     Item {
         id: fieldLabel
 
-        readonly property real textScale: root.outlined ? 1 + (Style.fontSizeSmall / labelGlyph.font.pixelSize - 1) * root.labelProgress : 1
+        readonly property real textScale: root.outlined && !root.stackedLabel ? 1 + (Style.fontSizeSmall / labelGlyph.font.pixelSize - 1) * root.labelProgress : 1
 
         anchors.left: parent.left
         anchors.leftMargin: root.outlined ? root.contentPadding + (root.leftPadding - root.contentPadding) * (1 - root.labelProgress) : root.leftPadding
-        y: root.outlined ? root.containerTop + (root.containerHeight / 2) * (1 - root.labelProgress) - height / 2 : Style.spacingXS
+        y: root.stackedLabel ? 0 : root.outlined ? root.containerTop + (root.containerHeight / 2) * (1 - root.labelProgress) - height / 2 : Style.spacingXS
         implicitWidth: labelGlyph.width * textScale
         width: implicitWidth
         height: root.outlined ? root.font.pixelSize + Style.spacingS + (Style.outlinedFieldLabelLineHeight - root.font.pixelSize - Style.spacingS) * root.labelProgress : Style.outlinedFieldLabelLineHeight
@@ -435,7 +437,7 @@ StyledRect {
             anchors.alignWhenCentered: false
             width: implicitWidth
             text: root.labelText
-            font.pixelSize: root.outlined ? root.font.pixelSize : Style.fontSizeSmall
+            font.pixelSize: root.outlined && !root.stackedLabel ? root.font.pixelSize : Style.fontSizeSmall
             scale: fieldLabel.textScale
             transformOrigin: I18n.isRtl ? Item.Right : Item.Left
             color: root.outlined ? root.labelColor : root.inputFocused ? Style.primary : Style.onSurfaceVariant

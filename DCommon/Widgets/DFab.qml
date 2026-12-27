@@ -18,7 +18,7 @@ StyledButton {
     readonly property color containerColor: {
         switch (colorRole) {
         case "secondaryContainer":
-            return Style.secondaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.controlFillHover : Style.secondaryContainer;
         case "tertiaryContainer":
             return Style.tertiaryContainer;
         case "primary":
@@ -30,7 +30,7 @@ StyledButton {
     readonly property color contentColor: {
         switch (colorRole) {
         case "secondaryContainer":
-            return Style.onSecondaryContainer;
+            return DesignSystem.tahoe ? DesignSystem.textColor : Style.onSecondaryContainer;
         case "tertiaryContainer":
             return Style.onTertiaryContainer;
         case "primary":

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 import qs.DCommon.Common
+import qs.DCommon.Design
 import qs.DCommon.Widgets
 
 Rectangle {
@@ -20,10 +21,14 @@ Rectangle {
     readonly property string query: searchField.text.trim().toLowerCase().replace(/\s+/g, "_")
 
     width: Math.min(240, windowWidth - Style.spacingL * 2)
-    height: Style.buttonHeightS
-    radius: Style.pillControls ? Style.fullRadius(width, height) : Style.cornerRadiusL
-    color: triggerArea.containsMouse ? Style.surfaceHover : Style.chipSurface
-    border.color: iconPopup.visible ? Style.primary : Style.outlineVariant
+    height: DesignSystem.tahoe ? DesignSystem.buttonHeightS : Style.buttonHeightS
+    radius: DesignSystem.tahoe || Style.pillControls ? Style.fullRadius(width, height) : Style.cornerRadiusL
+    color: {
+        if (DesignSystem.tahoe)
+            return triggerArea.containsMouse ? DesignSystem.controlFillHover : DesignSystem.controlFill;
+        return triggerArea.containsMouse ? Style.surfaceHover : Style.chipSurface;
+    }
+    border.color: iconPopup.visible ? Style.primary : DesignSystem.tahoe ? "transparent" : Style.outlineVariant
     border.width: Style.outlineWidth
 
     Behavior on color {
@@ -129,8 +134,8 @@ Rectangle {
         anchors.rightMargin: Style.spacingS
         anchors.verticalCenter: parent.verticalCenter
         text: root.currentLabel
-        font.pixelSize: Style.fontSizeSmall
-        font.weight: Style.fontWeightMedium
+        font.pixelSize: DesignSystem.tahoe ? Style.fontSizeMedium : Style.fontSizeSmall
+        font.weight: DesignSystem.tahoe ? Font.Normal : Style.fontWeightMedium
         color: root.currentIcon ? Style.surfaceText : Style.outline
         elide: Text.ElideRight
     }
@@ -138,9 +143,9 @@ Rectangle {
     DIcon {
         id: chevron
 
-        name: iconPopup.visible ? "expand_less" : "expand_more"
-        size: Style.iconSizeSmall
-        color: Style.outline
+        name: DesignSystem.tahoe ? "arrow_drop_down" : iconPopup.visible ? "expand_less" : "expand_more"
+        size: DesignSystem.tahoe ? Style.iconSizeMedium : Style.iconSizeSmall
+        color: DesignSystem.tahoe ? DesignSystem.textColor : Style.outline
         anchors.right: parent.right
         anchors.rightMargin: Style.spacingM
         anchors.verticalCenter: parent.verticalCenter

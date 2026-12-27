@@ -145,7 +145,7 @@ FocusScope {
 
         color: {
             if (!toggle.enabled)
-                return toggle.checked ? Style.onSurface_12 : Style.withAlpha(Style.chipSurfaceNested, 0.12);
+                return toggle.checked ? (DesignSystem.material ? Style.onSurface_12 : Style.withAlpha(Style.primary, 0.38)) : Style.withAlpha(Style.chipSurfaceNested, 0.12);
             if (!DesignSystem.material)
                 return toggle.checked ? Style.primary : DesignSystem.switchOffTrack;
             return toggle.checked ? Style.primary : Style.chipSurfaceNested;
@@ -220,8 +220,11 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
 
             color: {
-                if (!toggle.enabled)
+                if (!toggle.enabled) {
+                    if (!DesignSystem.material)
+                        return Style.withAlpha(toggle.checked ? DesignSystem.switchThumbOn : DesignSystem.switchThumbOff, 0.38);
                     return toggle.checked ? Style.surface : Style.onSurface_38;
+                }
                 if (!DesignSystem.material)
                     return toggle.checked ? DesignSystem.switchThumbOn : DesignSystem.switchThumbOff;
                 if (toggle.checked)
