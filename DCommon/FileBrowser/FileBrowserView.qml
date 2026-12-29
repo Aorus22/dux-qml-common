@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.DCommon.Common
+import qs.DCommon.Widgets
 import "NameFilter.js" as NameFilter
 
 FocusScope {
@@ -21,6 +22,7 @@ FocusScope {
     property bool sortDescending: false
     property string viewMode: "list"
     property int gridZoom: 1
+    property alias gridResize: viewBody.gridResize
     property int listZoom: 1
     property int columnZoom: FileBrowserMetrics.defaultColumnZoom
     property real columnPaneWidth: 0
@@ -38,6 +40,7 @@ FocusScope {
     property string emptyText: I18n.tr("This folder is empty", "empty directory placeholder")
     property Component header: null
     property Component pathBarTrailing: null
+    property Item pathBarHost: null
     property var cutSet: ({})
     property string nameFilter: ""
     property bool singleClickActivates: false
@@ -53,6 +56,7 @@ FocusScope {
     property var unlistedPaths: []
     property color paneColor: "transparent"
     property color chipColor: Style.chipSurface
+    property color pathBarColor: chipColor
     property real paneRadius: FileBrowserMetrics.paneRadius
     property real paneMargin: FileBrowserMetrics.paneMargin
     property real paneMarginHorizontal: FileBrowserMetrics.paneMarginHorizontal
@@ -65,9 +69,11 @@ FocusScope {
     readonly property alias canGoForward: history.canGoForward
     readonly property alias canGoUp: history.canGoUp
     readonly property bool editingPath: pathBar.editing || pathBar.connecting
+    readonly property bool pathBarHosted: pathBarHost !== null
     readonly property bool renaming: viewBody.renamingPath !== ""
     property int sidebarBreakpoint: FileBrowserMetrics.sidebarBreakpoint
     readonly property bool sidebarShown: showSidebar && width >= sidebarBreakpoint
+    property var mountRoots: []
     readonly property string homePath: backend?.userDirs?.find(dir => dir.key === "home")?.path ?? FilePaths.home
     readonly property alias selection: selectionModel
     readonly property var directory: pool.active ?? pool.empty
@@ -76,6 +82,7 @@ FocusScope {
     readonly property var selectedEntries: viewBody.selected
 
     property var _pendingReveal: []
+    property var _revealed: []
     property bool _revealStarted: false
     property string _pendingRename: ""
 
@@ -84,13 +91,14 @@ FocusScope {
     signal backgroundMenuRequested(real pointX, real pointY)
     signal columnsMenuRequested(real pointX, real pointY)
     signal itemsDropped(string dest, var drop)
-    signal dragRequested(var paths)
+    signal dragRequested(var paths, var entry)
     signal renameRequested(string target, string name)
     signal sortRequested(string key)
     signal zoomRequested(string viewMode, int level)
     signal columnResizeRequested(string id, real width)
     signal columnPaneResizeRequested(real width)
     signal previewToggleRequested
+    signal previewKeyRequested(string action, int step)
     signal previewResized(real width)
     signal focusRequested
     signal tabRequested(string path)
@@ -102,51 +110,62 @@ FocusScope {
     signal navigating(string target)
 
     function navigate(target) {
-        _pendingReveal = [];
-        _pendingRename = "";
+        _stopReveal();
         _stamp();
         history.go(target);
     }
 
     function back() {
-        _pendingReveal = [];
-        _pendingRename = "";
+        _stopReveal();
         _stamp();
         history.back();
     }
 
     function forward() {
-        _pendingReveal = [];
-        _pendingRename = "";
+        _stopReveal();
         _stamp();
         history.forward();
     }
 
     function up() {
-        _pendingReveal = [];
-        _pendingRename = "";
+        _stopReveal();
         _stamp();
         history.up();
     }
 
     function reveal(targets) {
-        _pendingRename = "";
-        _reveal(targets);
+        _reveal(targets, "");
     }
 
     function revealAndRename(target) {
-        _pendingRename = target;
-        _reveal([target]);
+        _reveal([target], target);
     }
 
-    function _reveal(targets) {
+    function _stopReveal() {
+        _pendingReveal = [];
+        _revealed = [];
+        _revealStarted = false;
+        _pendingRename = "";
+    }
+
+    function _forgetDeleted(names) {
+        const gone = Object.create(null);
+        for (const name of names)
+            gone[name] = true;
+        const stays = path => !gone[FilePaths.baseName(path)];
+        _pendingReveal = _pendingReveal.filter(stays);
+        _revealed = _revealed.filter(stays);
+    }
+
+    function _reveal(targets, rename) {
         const paths = [].concat(targets);
         const parent = FilePaths.parentOf(paths[0] ?? "");
         if (parent === "")
             return;
         _stamp();
-        selectionModel.clear();
-        _revealStarted = false;
+        selectionModel.reset();
+        _stopReveal();
+        _pendingRename = rename;
         _pendingReveal = paths.filter(path => FilePaths.parentOf(path) === parent);
         if (parent === history.path) {
             _applyPendingReveal();
@@ -156,6 +175,9 @@ FocusScope {
     }
 
     function refresh() {
+        if (!directory.pollOnFocus)
+            return;
+        viewBody.keepScroll();
         directory.refresh();
     }
 
@@ -191,8 +213,7 @@ FocusScope {
     }
 
     function restoreState(state) {
-        _pendingReveal = [];
-        _pendingRename = "";
+        _stopReveal();
         history.restore(state);
     }
 
@@ -208,17 +229,29 @@ FocusScope {
     }
 
     function _applyPendingReveal() {
-        if (_pendingReveal.length === 0)
+        if (_pendingReveal.length + _revealed.length === 0)
             return;
-        const found = viewBody.reveal(_pendingReveal, _revealStarted);
-        _revealStarted = _revealStarted || found.length > 0;
-        _pendingReveal = _pendingReveal.filter(path => !found.includes(path));
-        if (found.includes(_pendingRename)) {
+        const listed = viewBody.listedOf(_pendingReveal.concat(_revealed));
+        const found = _pendingReveal.filter(path => listed[path]);
+        // Listing the folder again starts at its first page and deselects what is further down.
+        const back = _revealed.filter(path => listed[path] && !selectionModel.contains(path));
+        if (found.length + back.length > 0) {
+            viewBody.reveal(back.concat(found), _revealStarted && !selectionModel.empty);
+            _revealStarted = true;
+        }
+        if (listed[_pendingRename]) {
             viewBody.beginRename(_pendingRename);
             _pendingRename = "";
         }
-        if (_pendingReveal.length > 0)
-            directory.loadMore();
+        const further = directory.hasMore && nameFilter === "";
+        _pendingReveal = _pendingReveal.filter(path => !listed[path]);
+        _revealed = _revealed.filter(path => listed[path] || further).concat(found);
+        if (_pendingReveal.length === 0 && _revealed.every(path => listed[path])) {
+            _stopReveal();
+            return;
+        }
+        // Page by page, the end of a long folder would take hundreds of steps.
+        directory.loadMore(Math.min(directory.loaded, 10000));
     }
 
     onShowHiddenChanged: optionsSettle.restart()
@@ -248,6 +281,7 @@ FocusScope {
         hiddenLast: root.hiddenLast
         nameFilter: root.nameFilter
         thumbnailsEnabled: root.thumbnailsEnabled
+        thumbnailSize: viewBody.thumbnailSize
         thumbnailSizeLimit: root.thumbnailSizeLimit
         networkThumbnails: root.networkThumbnails
     }
@@ -256,6 +290,7 @@ FocusScope {
         target: root.directory
 
         function onGone() {
+            root._stopReveal();
             history.up();
         }
 
@@ -266,10 +301,16 @@ FocusScope {
         function onEntriesAdded() {
             root._applyPendingReveal();
         }
+
+        function onFilesDeleted(names) {
+            root._forgetDeleted(names);
+        }
     }
 
     SelectionModel {
         id: selectionModel
+
+        onPicked: root._stopReveal()
     }
 
     NavigationHistory {
@@ -280,7 +321,7 @@ FocusScope {
             if (!saved)
                 return;
             if (saved.cursor)
-                selectionModel.select(saved.cursor);
+                selectionModel.show(saved.cursor);
             viewBody.restoreScroll(saved.contentY ?? 0);
         }
     }
@@ -363,6 +404,20 @@ FocusScope {
                 anchors.fill: parent
                 anchors.rightMargin: drawer.width
 
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: mouse => {
+                        const point = mapToItem(viewBody, mouse.x, mouse.y);
+                        viewBody.beginBand(point.x, point.y, mouse.modifiers);
+                    }
+                    onPositionChanged: mouse => {
+                        const point = mapToItem(viewBody, mouse.x, mouse.y);
+                        viewBody.dragBand(point.x, point.y);
+                    }
+                    onReleased: viewBody.endBand()
+                    onCanceled: viewBody.endBand()
+                }
+
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: point => {
@@ -383,49 +438,24 @@ FocusScope {
 
             Item {
                 id: pathRow
+
                 parent: root.pathHost ?? pane
                 width: root.pathHost ? Math.min(parent.width, pathBar.editing ? parent.width : pathBar.trailWidth + pathBarTrailingLoader.width + FileBrowserMetrics.contentSpacing * 2) : parent.width
-                height: pathBar.height
-                x: 0
-                y: root.pathHost ? (parent.height - height) / 2 : root.paneMargin
+                height: pathSlot.height
+                y: root.pathHost ? (parent.height - height) / 2 : (pathSlot.visible ? root.paneMargin : 0)
 
-                PathBar {
-                    id: pathBar
-                    flat: root.pathHost !== null
+                Item {
+                    id: pathSlot
 
-                    visible: root.showPathBar
-                    height: visible ? implicitHeight : 0
                     readonly property bool trailingShown: pathBarTrailingLoader.visible && pathBarTrailingLoader.width > 0
 
+                    visible: root.showPathBar && !root.pathBarHosted
+                    height: visible ? pathBar.implicitHeight : 0
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: trailingShown ? pathBarTrailingLoader.left : parent.right
                     anchors.leftMargin: root.pathHost ? 0 : root.paneMarginHorizontal
                     anchors.rightMargin: trailingShown ? FileBrowserMetrics.contentSpacing : root.paneMarginHorizontal
-                    path: root.path
-                    homePath: root.homePath
-                    chipColor: root.chipColor
-                    folderJump: root.folderJump
-                    backend: root.backend
-                    dropEnabled: root.dropEnabled
-                    onEditingFinished: root.focusBody()
-                    onTabRequested: target => root.tabRequested(target)
-                    onItemsDropped: (dest, drop) => root.itemsDropped(dest, drop)
-                    onMenuRequested: (target, pointX, pointY) => {
-                        root.focusRequested();
-                        const point = pathBar.mapToItem(root, pointX, pointY);
-                        root.pathMenuRequested(target, point.x, point.y);
-                    }
-                    onNavigated: target => {
-                        root.focusRequested();
-                        root.navigate(target);
-                    }
-                    onRevealRequested: targets => {
-                        root.focusRequested();
-                        root.reveal(targets);
-                    }
-                    onLocationRequested: location => root.locationRequested(location)
-                    onLocationCancelled: root.locationCancelled()
                 }
 
                 Loader {
@@ -433,11 +463,46 @@ FocusScope {
 
                     anchors.right: parent.right
                     anchors.rightMargin: root.pathHost ? 0 : root.paneMarginHorizontal
-                    anchors.verticalCenter: pathBar.verticalCenter
+                    anchors.verticalCenter: pathSlot.verticalCenter
                     active: root.pathBarTrailing !== null
-                    visible: !root.editingPath && (!root.pathHost || root.pathHost.width > pathBar.trailWidth + width + FileBrowserMetrics.contentSpacing * 2)
+                    visible: !root.editingPath && pathSlot.visible && (!root.pathHost || root.pathHost.width > pathBar.trailWidth + width + FileBrowserMetrics.contentSpacing * 2)
                     sourceComponent: root.pathBarTrailing
                 }
+            }
+
+            PathBar {
+                id: pathBar
+
+                parent: root.pathBarHost ?? pathSlot
+                anchors.fill: parent
+                visible: root.showPathBar
+                flat: root.pathHost !== null
+                path: root.path
+                homePath: root.homePath
+                mountRoots: root.mountRoots
+                chipColor: root.pathBarHosted ? root.pathBarColor : root.chipColor
+                pill: root.pathBarHosted
+                folderJump: root.folderJump
+                backend: root.backend
+                dropEnabled: root.dropEnabled
+                onEditingFinished: root.focusBody()
+                onTabRequested: target => root.tabRequested(target)
+                onItemsDropped: (dest, drop) => root.itemsDropped(dest, drop)
+                onMenuRequested: (target, pointX, pointY) => {
+                    root.focusRequested();
+                    const point = pathBar.mapToItem(root, pointX, pointY);
+                    root.pathMenuRequested(target, point.x, point.y);
+                }
+                onNavigated: target => {
+                    root.focusRequested();
+                    root.navigate(target);
+                }
+                onRevealRequested: targets => {
+                    root.focusRequested();
+                    root.reveal(targets);
+                }
+                onLocationRequested: location => root.locationRequested(location)
+                onLocationCancelled: root.locationCancelled()
             }
 
             FileViewBody {
@@ -447,7 +512,7 @@ FocusScope {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.topMargin: root.paneMargin + (root.pathHost ? 0 : pathRow.height + root.paneMargin)
+                anchors.topMargin: root.paneMargin + (root.pathHost || !pathSlot.visible ? 0 : pathRow.height + root.paneMargin)
                 anchors.bottomMargin: root.paneMargin
                 anchors.leftMargin: root.paneMarginHorizontal
                 anchors.rightMargin: root.paneMarginHorizontal + drawer.width
@@ -502,7 +567,7 @@ FocusScope {
                     root.columnsMenuRequested(point.x, point.y);
                 }
                 onItemsDropped: (dest, drop) => root.itemsDropped(dest, drop)
-                onDragRequested: paths => root.dragRequested(paths)
+                onDragRequested: (paths, entry) => root.dragRequested(paths, entry)
                 onRenameRequested: (target, name) => root.renameRequested(target, name)
                 onSortRequested: key => root.sortRequested(key)
                 onZoomRequested: (mode, level) => root.zoomRequested(mode, level)
@@ -517,11 +582,12 @@ FocusScope {
                         root.previewToggleRequested();
                         return;
                     }
-                    drawer.handleKey(action, step);
+                    root.previewKeyRequested(action, step);
+                    if (root.previewDrawer)
+                        drawer.handleKey(action, step);
                 }
                 onFocusRequested: {
-                    root._pendingReveal = [];
-                    root._pendingRename = "";
+                    root._stopReveal();
                     root.focusRequested();
                 }
                 onTabRequested: target => root.tabRequested(target)
@@ -547,6 +613,7 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.rightMargin: root.paneMarginHorizontal
                 body: viewBody
+                mountRoots: root.mountRoots
                 visible: root.previewDrawer
                 open: root.previewDrawer && root.previewOpen && !viewBody.columnsMode
                 available: pane.width - root.paneMarginHorizontal * 2
@@ -558,15 +625,24 @@ FocusScope {
         }
     }
 
-    TapHandler {
-        acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        onTapped: (point, button) => {
-            root.focusRequested();
-            if (button === Qt.BackButton) {
-                root.back();
-                return;
+    // Overlay so child Controls (FileItemSurface, PathPill, etc.) cannot swallow Back/Forward presses first
+    Item {
+        anchors.fill: parent
+        z: 1000
+
+        TapHandler {
+            acceptedButtons: Qt.BackButton | Qt.ForwardButton
+            // Touch has no buttons, so without this the overlay grabs every tap and rows never see the release
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: (point, button) => {
+                root.focusRequested();
+                if (button === Qt.BackButton) {
+                    root.back();
+                    return;
+                }
+                root.forward();
             }
-            root.forward();
         }
     }
 }

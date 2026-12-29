@@ -238,7 +238,7 @@ T.Control {
                         border.color: root.paperActive ? DesignSystem.borderStrong : root.macTahoeActiveBorder
 
                         Behavior on color {
-                            enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                            enabled: !Style.reduceMotion
                             DColorAnim {
                                 duration: Style.expressiveDurations.expressiveEffects
                                 easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -292,7 +292,7 @@ T.Control {
 
                         DIcon {
                             anchors.centerIn: parent
-                            name: "edit"
+                            name: "dashboard_2_edit"
                             size: root.segmented ? Style.iconSizeSmall : Style.iconSize
                             color: root.macTahoeActive ? root.macTahoeActiveText : Style.onSelectedContainer
                             visible: editButton.revealed

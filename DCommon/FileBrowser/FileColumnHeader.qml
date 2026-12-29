@@ -84,6 +84,7 @@ Item {
                     font.pixelSize: Style.fontSizeSmall
                     font.weight: Style.fontWeightMedium
                     elide: Text.ElideRight
+                    wrapMode: Text.NoWrap
                 }
 
                 DIcon {
@@ -110,7 +111,7 @@ Item {
         id: optional
 
         anchors.right: parent.right
-        anchors.rightMargin: Style.spacingM
+        anchors.rightMargin: FileBrowserMetrics.listRowPadding
         spacing: FileBrowserMetrics.columnGap
 
         Repeater {

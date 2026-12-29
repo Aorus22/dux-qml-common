@@ -35,6 +35,8 @@ QtObject {
     readonly property bool available: backend?.connected === true
     readonly property ListModel entries: ListModel {}
     readonly property int count: entries.count
+    // More than count while a name filter hides some.
+    readonly property int loaded: _all.length
     readonly property bool hasMore: cursor !== ""
 
     property var _all: []
@@ -49,11 +51,17 @@ QtObject {
     property var _pageToken: null
     property string _matcherQuery: ""
     property var _matcher: null
+    property int _resumeAt: 0
+    // Inside an object, so that bindings calling indexOfPath() don't depend on it.
+    readonly property var _lastFound: ({
+            "index": 0
+        })
 
     signal gone
     signal listed
     signal entriesAdded
     signal entriesRemoved
+    signal filesDeleted(var names)
     signal pathReset
 
     readonly property ThumbnailRequests _thumbnails: ThumbnailRequests {
@@ -132,7 +140,7 @@ QtObject {
         });
     }
 
-    function loadMore() {
+    function loadMore(limit) {
         if (cursor === "" || watchId === "" || loading)
             return;
         _requestPage(cursor, result => {
@@ -147,7 +155,7 @@ QtObject {
             _all = _all.concat(more);
             entries.append(more.filter(entry => _passes(entry)));
             listed();
-        });
+        }, limit);
     }
 
     function _passes(entry) {
@@ -168,13 +176,29 @@ QtObject {
         listed();
     }
 
-    function _filteredIndexBefore(rawIndex) {
-        let count = 0;
-        for (let i = 0; i < rawIndex && i < _all.length; i++) {
-            if (_passes(_all[i]))
-                count++;
+    function _eachListed(items, visit) {
+        const wanted = ({});
+        for (const item of items)
+            wanted[item.path] = item;
+        const filtering = nameFilter !== "";
+        const count = _all.length;
+        const start = filtering || _resumeAt >= count ? 0 : _resumeAt;
+        let shown = 0;
+        let left = Object.keys(wanted).length;
+        for (let step = 0; step < count && left > 0; step++) {
+            const raw = (start + step) % count;
+            const current = _all[raw];
+            const visible = !filtering || _passes(current);
+            const item = wanted[current.path];
+            if (item !== undefined) {
+                const index = filtering ? shown : raw;
+                visit(raw, visible ? index : -1, item);
+                left--;
+                _resumeAt = raw + 1;
+            }
+            if (visible)
+                shown++;
         }
-        return count;
     }
 
     function setSort(key, desc) {
@@ -217,21 +241,32 @@ QtObject {
                 paths.push(entry.path);
         }
         _thumbnails.request(paths, watchId, items => {
-            const at = _positions();
-            for (const item of items)
-                _setThumbnail(item.path, item.thumbnail, at);
+            _eachListed(items, (raw, shown, item) => {
+                _all[raw].thumbnail = item.thumbnail;
+                if (shown >= 0)
+                    entries.setProperty(shown, "thumbnail", item.thumbnail);
+            });
         });
     }
 
     function indexOfPath(target) {
-        for (let i = 0; i < entries.count; i++) {
+        const last = _lastFound.index;
+        const near = _findBetween(target, Math.max(0, last - 1), Math.min(entries.count, last + 2));
+        const index = near >= 0 ? near : _findBetween(target, 0, entries.count);
+        if (index >= 0)
+            _lastFound.index = index;
+        return index;
+    }
+
+    function _findBetween(target, first, end) {
+        for (let i = first; i < end; i++) {
             if (entries.get(i).path === target)
                 return i;
         }
         return -1;
     }
 
-    function _options(cursorValue) {
+    function _options(cursorValue, limit) {
         return {
             "includeHidden": includeHidden,
             "filters": filters ?? [],
@@ -239,7 +274,8 @@ QtObject {
             "sortDesc": sortDesc,
             "dirsFirst": dirsFirst,
             "hiddenLast": hiddenLast,
-            "limit": pageSize,
+            "limit": Math.max(limit || 0, pageSize),
+            "thumbnailSize": thumbnailSize,
             "cursor": cursorValue || ""
         };
     }
@@ -303,13 +339,13 @@ QtObject {
         };
     }
 
-    function _requestPage(cursorValue, apply) {
+    function _requestPage(cursorValue, apply, limit) {
         if (_pageToken)
             _pageToken.stale = true;
         const token = _token();
         _pageToken = token;
         loading = true;
-        backend.page(watchId, _options(cursorValue), result => {
+        backend.page(watchId, _options(cursorValue, limit), result => {
             if (token.stale)
                 return;
             _pageToken = null;
@@ -393,92 +429,117 @@ QtObject {
     function _applyBatch(data) {
         if (data.hidden !== undefined)
             hiddenCount = data.hidden;
-        let removed = false;
-        for (const name of data.removed || []) {
-            total = Math.max(0, total - 1);
-            const raw = _rawIndexOfName(name);
-            if (raw < 0)
-                continue;
-            const shown = _passes(_all[raw]);
-            const index = _filteredIndexBefore(raw);
-            _all.splice(raw, 1);
-            if (!shown)
-                continue;
-            entries.remove(index);
-            removed = true;
-        }
-        if (removed)
-            entriesRemoved();
-
+        const removed = data.removed || [];
+        _removeNamed(removed);
+        // A file that only moves in the order is removed and added in one batch.
+        const added = Object.create(null);
+        for (const entry of data.added || [])
+            added[entry.name] = true;
+        const deleted = removed.filter(name => !added[name]);
+        if (deleted.length > 0)
+            filesDeleted(deleted);
         _applyChanged(data.changed || []);
+        _insertAt(data.added || [], data.addedAt || []);
+    }
 
-        const added = data.added || [];
-        const at = data.addedAt || [];
-        let inserted = false;
-        for (let i = 0; i < added.length; i++) {
-            total++;
-            const index = at[i] ?? _all.length;
-            if (index > _all.length || (index === _all.length && hasMore))
-                continue;
-            const filteredIndex = _filteredIndexBefore(index);
-            _all.splice(index, 0, added[i]);
-            if (!_passes(added[i]))
-                continue;
-            entries.insert(filteredIndex, added[i]);
-            inserted = true;
+    function _removeNamed(names) {
+        if (names.length === 0)
+            return;
+        total = Math.max(0, total - names.length);
+
+        const gone = Object.create(null);
+        for (const name of names)
+            gone[name] = true;
+        const filtering = nameFilter !== "";
+        const kept = [];
+        const dropped = [];
+        let shown = 0;
+        for (const entry of _all) {
+            const visible = !filtering || _passes(entry);
+            if (!gone[entry.name])
+                kept.push(entry);
+            else if (visible)
+                dropped.push(shown);
+            if (visible)
+                shown++;
         }
-        if (inserted)
+        if (kept.length === _all.length)
+            return;
+        _all = kept;
+
+        for (let last = dropped.length - 1; last >= 0; ) {
+            let first = last;
+            while (first > 0 && dropped[first - 1] === dropped[first] - 1)
+                first--;
+            entries.remove(dropped[first], last - first + 1);
+            last = first - 1;
+        }
+        if (dropped.length > 0)
+            entriesRemoved();
+    }
+
+    function _insertAt(added, at) {
+        if (added.length === 0)
+            return;
+        total += added.length;
+
+        const filtering = nameFilter !== "";
+        const merged = [];
+        const runs = [];
+        let source = 0;
+        let shown = 0;
+        for (let i = 0; i < added.length; i++) {
+            const length = merged.length + _all.length - source;
+            const index = at[i] ?? length;
+            if (index < merged.length) {
+                repage();
+                return;
+            }
+            if (index > length || (index === length && hasMore))
+                continue;
+            while (merged.length < index) {
+                const existing = _all[source++];
+                merged.push(existing);
+                if (!filtering || _passes(existing))
+                    shown++;
+            }
+            merged.push(added[i]);
+            if (filtering && !_passes(added[i]))
+                continue;
+            const run = runs[runs.length - 1];
+            if (run && run.at + run.items.length === shown)
+                run.items.push(added[i]);
+            else
+                runs.push({
+                    "at": shown,
+                    "items": [added[i]]
+                });
+            shown++;
+        }
+        if (merged.length === 0)
+            return;
+        while (source < _all.length)
+            merged.push(_all[source++]);
+        _all = merged;
+
+        for (const run of runs)
+            entries.insert(run.at, run.items);
+        if (runs.length > 0)
             entriesAdded();
     }
 
     function _applyChanged(changed) {
         if (changed.length === 0)
             return;
-        const at = _positions();
         let awaitsThumbnail = false;
-        for (const entry of changed) {
-            const raw = at.raw.get(entry.path);
-            if (raw === undefined)
-                continue;
+        _eachListed(changed, (raw, shown, entry) => {
             _all[raw] = entry;
-            const index = at.shown.get(entry.path);
-            if (index !== undefined)
-                entries.set(index, entry);
-            awaitsThumbnail = awaitsThumbnail || (entry.thumbnailable && entry.thumbnail === "");
-        }
+            if (shown >= 0)
+                entries.set(shown, entry);
+            awaitsThumbnail = awaitsThumbnail || _thumbnails.wanted(entry);
+        });
         if (awaitsThumbnail)
             _thumbnailRetry.restart();
-    }
-
-    function _rawIndexOfName(name) {
-        return _all.findIndex(entry => entry.name === name);
-    }
-
-    function _positions() {
-        const raw = new Map();
-        const shown = new Map();
-        let visible = 0;
-        for (let i = 0; i < _all.length; i++) {
-            const entry = _all[i];
-            raw.set(entry.path, i);
-            if (_passes(entry))
-                shown.set(entry.path, visible++);
-        }
-        return {
-            "raw": raw,
-            "shown": shown
-        };
-    }
-
-    function _setThumbnail(target, thumbnail, at) {
-        const raw = at.raw.get(target);
-        if (raw === undefined)
-            return;
-        _all[raw].thumbnail = thumbnail;
-        const index = at.shown.get(target);
-        if (index === undefined)
-            return;
-        entries.setProperty(index, "thumbnail", thumbnail);
     }
 
     function _release() {

@@ -6,6 +6,13 @@ import qs.DCommon.Common
 Item {
     id: root
 
+    // how events show under the day number; Auto picks dots when the cell fits them, else the bar
+    enum EventIndicator {
+        Auto,
+        Dots,
+        Bar
+    }
+
     property date displayDate: new Date()
     property date selectedDate: new Date()
     property date today: new Date()
@@ -15,6 +22,8 @@ Item {
     property var weekNumberFor: null
     property var dotColorsFor: null
     property int maxDots: 3
+    property int eventIndicator: DMonthGrid.EventIndicator.Auto
+    property int maxBarSegments: 4
     property int revision: 0
     property bool interactive: true
     property bool circularSelection: false
@@ -29,6 +38,14 @@ Item {
 
     readonly property int columns: 7
     readonly property int rows: 6
+    readonly property var dayDots: {
+        revision;
+        const dots = [];
+        for (let i = 0; i < columns * rows; i++)
+            dots.push(dotColorsFor ? (dotColorsFor(dateAt(i)) ?? []) : []);
+        return dots;
+    }
+    readonly property bool reservesDotRow: !!dotColorsFor
     readonly property bool floatingWindow: Style.isFloatingWindow(root)
     readonly property int firstFocusIndex: {
         for (let i = 0; i < columns * rows; i++) {
@@ -56,6 +73,36 @@ Item {
     readonly property real gridLeft: showWeekNumbers ? weekColumnWidth + cellGap : 0
     readonly property real cellWidth: (width - gridLeft - cellGap * (columns - 1)) / columns
     readonly property real cellHeight: Math.max(0, (height - weekdayRowHeight - cellGap * rows) / rows)
+
+    readonly property real dotSize: Style.spacingXS
+    readonly property real barHeight: Math.max(2, Style.spacingXXS)
+    readonly property real indicatorGap: Style.spacingXXS
+    readonly property real dotRowHeight: Math.max(dotSize, extraMetrics.height)
+    readonly property int resolvedEventIndicator: {
+        if (eventIndicator !== DMonthGrid.EventIndicator.Auto)
+            return eventIndicator;
+        const dotsNeed = dayMetrics.height + indicatorGap + dotRowHeight + Style.spacingXXS * 2;
+        return cellHeight >= dotsNeed ? DMonthGrid.EventIndicator.Dots : DMonthGrid.EventIndicator.Bar;
+    }
+    // reserved while events load, so day numbers never shift
+    readonly property real indicatorHeight: {
+        if (!reservesDotRow)
+            return 0;
+        return resolvedEventIndicator === DMonthGrid.EventIndicator.Bar ? barHeight : dotRowHeight;
+    }
+
+    FontMetrics {
+        id: dayMetrics
+        font.pixelSize: Style.fontSizeMedium
+        font.family: Style.fontFor("ui")
+    }
+
+    FontMetrics {
+        id: extraMetrics
+        font.pixelSize: Style.fontSizeXSmall
+        font.family: Style.fontFor("ui")
+        font.weight: Style.fontWeightMedium
+    }
 
     function dateAt(index) {
         const date = new Date(firstDay);
@@ -151,17 +198,22 @@ Item {
                 event.accepted = true;
             }
 
-            FocusRing {
-                visible: cell.visualFocus
+            Loader {
+                anchors.fill: parent
+                anchors.margins: -Style.focusRingOffset
+                active: cell.visualFocus
+
+                sourceComponent: FocusRing {
+                    anchors.margins: 0
+                    radius: Math.min(Style.fullRadius(width, height), cell.radius + Style.focusRingOffset)
+                    visible: true
+                }
             }
             readonly property bool inMonth: dayDate.getMonth() === root.displayDate.getMonth()
             readonly property bool isToday: root.sameDay(dayDate, root.today)
             readonly property bool isSelected: root.sameDay(dayDate, root.selectedDate)
             readonly property bool weekend: root.highlightWeekends && root.isWeekend(dayDate)
-            readonly property var dotColors: {
-                root.revision;
-                return root.dotColorsFor ? (root.dotColorsFor(dayDate) ?? []) : [];
-            }
+            readonly property var dotColors: root.dayDots[index] ?? []
             readonly property int extraCount: Math.max(0, dotColors.length - root.maxDots)
 
             x: mirrored ? root.width - root.gridLeft - (index % root.columns) * (root.cellWidth + root.cellGap) - width : root.gridLeft + (index % root.columns) * (root.cellWidth + root.cellGap)
@@ -171,75 +223,139 @@ Item {
             radius: Math.min(pressed && Style.shapeMorph ? Style.cornerRadiusXS : root.cellRadius, Math.min(width, height) / 2)
 
             Behavior on radius {
-                enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
-                    easing.bezierCurve: Style.expressiveCurves.standard
+                    easing.bezierCurve: Style.expressiveCurves.expressiveEffects
                 }
             }
             color: root.circularSelection ? "transparent" : isSelected ? Style.primary : (inMonth ? Style.foregroundColor(Style.chipSurface, root.floatingWindow) : Style.withAlpha(Style.chipSurface, Style.stateLayerFocus))
             border.width: !root.circularSelection && isToday && !isSelected ? Style.outlineWidthFocused : 0
             border.color: Style.primary
 
-            Rectangle {
-                visible: root.circularSelection && (cell.isSelected || cell.isToday)
-                anchors.centerIn: dayNumber
-                width: Math.min(cell.width, cell.height - Style.spacingXS, dayNumber.implicitHeight + Style.spacingS)
-                height: width
-                radius: width / 2
-                color: cell.isSelected ? Style.primary : "transparent"
-                border.width: cell.isSelected ? 0 : Style.outlineWidth
-                border.color: Style.primary
-            }
+            Column {
+                anchors.centerIn: parent
+                spacing: root.reservesDotRow ? root.indicatorGap : 0
 
-            StyledText {
-                id: dayNumber
-                anchors.top: parent.top
-                anchors.topMargin: root.circularSelection ? Math.max(0, (parent.height - height - Style.spacingXS) / 2) : Style.spacingXS
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: cell.dayDate.getDate()
-                font.pixelSize: Style.fontSizeMedium
-                color: {
-                    if (cell.isSelected)
-                        return Style.onPrimary;
-                    if (cell.isToday)
-                        return Style.primary;
-                    if (!cell.inMonth)
-                        return Style.onSurface_38;
-                    if (cell.weekend)
-                        return root.weekendColor;
-                    return Style.surfaceText;
-                }
-            }
-
-            Row {
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottomMargin: root.circularSelection ? 0 : Style.spacingXS
-                spacing: Style.spacingXXS
-                visible: cell.dotColors.length > 0
-
-                Repeater {
-                    model: cell.dotColors.slice(0, root.maxDots)
+                StyledText {
+                    id: dayNumber
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: cell.dayDate.getDate()
+                    font.pixelSize: Style.fontSizeMedium
+                    color: {
+                        if (cell.isSelected)
+                            return Style.onPrimary;
+                        if (cell.isToday)
+                            return Style.primary;
+                        if (!cell.inMonth)
+                            return Style.onSurface_38;
+                        if (cell.weekend)
+                            return root.weekendColor;
+                        return Style.surfaceText;
+                    }
 
                     Rectangle {
-                        required property var modelData
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Style.spacingXS
-                        height: Style.spacingXS
-                        radius: Style.fullRadius(width, height)
-                        color: modelData
+                        z: -1
+                        visible: root.circularSelection && (cell.isSelected || cell.isToday)
+                        anchors.centerIn: parent
+                        width: Math.min(cell.width, cell.height - Style.spacingXS, dayNumber.implicitHeight + Style.spacingS)
+                        height: width
+                        radius: width / 2
+                        color: cell.isSelected ? Style.primary : "transparent"
+                        border.width: cell.isSelected ? 0 : Style.outlineWidth
+                        border.color: Style.primary
                     }
                 }
 
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "+" + cell.extraCount
-                    font.pixelSize: Style.fontSizeSmall
-                    font.weight: Style.fontWeightMedium
-                    color: cell.isSelected ? Style.onPrimary : Style.primary
-                    visible: cell.extraCount > 0
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: cell.width
+                    height: root.indicatorHeight
+                    visible: root.reservesDotRow
+
+                    Loader {
+                        anchors.centerIn: parent
+                        active: cell.dotColors.length > 0
+                        sourceComponent: root.resolvedEventIndicator === DMonthGrid.EventIndicator.Bar ? barIndicator : dotIndicator
+                    }
+                }
+            }
+
+            Component {
+                id: dotIndicator
+
+                Row {
+                    spacing: Style.spacingXXS
+
+                    Repeater {
+                        model: cell.dotColors.slice(0, root.maxDots)
+
+                        Rectangle {
+                            required property var modelData
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: root.dotSize
+                            height: root.dotSize
+                            radius: Style.fullRadius(width, height)
+                            color: modelData
+                        }
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "+" + cell.extraCount
+                        font.pixelSize: Style.fontSizeXSmall
+                        font.weight: Style.fontWeightMedium
+                        color: cell.isSelected ? Style.onPrimary : Style.primary
+                        visible: cell.extraCount > 0
+                    }
+                }
+            }
+
+            // one segment per event, up to maxBarSegments; thin enough for short cells
+            Component {
+                id: barIndicator
+
+                Row {
+                    id: bar
+
+                    readonly property var segments: cell.dotColors.slice(0, root.maxBarSegments)
+                    readonly property int extraCount: Math.max(0, cell.dotColors.length - root.maxBarSegments)
+
+                    height: root.barHeight
+                    spacing: Style.spacingXXS
+
+                    Row {
+                        id: track
+
+                        // narrower when "+N" follows, so the pair stays clear of the day number
+                        width: Math.round(cell.width * (bar.extraCount > 0 ? 0.35 : 0.5))
+                        height: parent.height
+                        spacing: 1
+
+                        Repeater {
+                            model: bar.segments
+
+                            Rectangle {
+                                required property var modelData
+
+                                width: (track.width - track.spacing * (bar.segments.length - 1)) / bar.segments.length
+                                height: track.height
+                                radius: Style.fullRadius(width, height)
+                                color: modelData
+                            }
+                        }
+                    }
+
+                    // overflows the bar's height on purpose; centered on the bar, it sits beside the number
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "+" + bar.extraCount
+                        font.pixelSize: Style.fontSizeXSmall
+                        font.weight: Style.fontWeightMedium
+                        color: cell.isSelected ? Style.onPrimary : Style.primary
+                        visible: bar.extraCount > 0
+                    }
                 }
             }
 

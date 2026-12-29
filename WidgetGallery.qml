@@ -1,6 +1,7 @@
 import QtQuick
 import qs.DCommon.Widgets
 import qs.DCommon.FileBrowser
+import qs.DCommon.Settings
 import qs.Common
 
 Column {
@@ -8,6 +9,16 @@ Column {
 
     property var flickable: null
     spacing: Theme.spacingL
+
+    // deterministic 0-6 sample events per day for the month grid demos
+    function sampleEventColors(date) {
+        const palette = [Theme.primary, Theme.secondary, Theme.tertiary, Theme.error];
+        const count = (date.getDate() * 5) % 7;
+        const colors = [];
+        for (let i = 0; i < count; i++)
+            colors.push(palette[(date.getDate() + i) % palette.length]);
+        return colors;
+    }
 
     component Section: StyledText {
         font.pixelSize: Theme.fontSizeLarge
@@ -28,6 +39,14 @@ Column {
             outlined: true
             labelText: I18n.tr("Name")
             placeholderText: I18n.tr("Full name")
+        }
+
+        DOutlinedTextArea {
+            width: Math.min(Theme.fieldDefaultWidth, root.width)
+            label: I18n.tr("Notes")
+            supportingText: I18n.tr("Shift+Enter adds a line")
+            showPasteButton: true
+            pasteTooltip: I18n.tr("Paste")
         }
 
         DSearchField {
@@ -294,6 +313,17 @@ Column {
         DMonthGrid {
             width: Math.min(Theme.clockFaceSize, root.width)
             height: width
+            dotColorsFor: root.sampleEventColors
+            // forced, since Auto may pick the bar at this size
+            eventIndicator: DMonthGrid.EventIndicator.Dots
+            onDayClicked: date => selectedDate = date
+        }
+
+        // short cells, like the dash overview card; Auto falls back to the bar
+        DMonthGrid {
+            width: Math.min(Theme.clockFaceSize, root.width)
+            height: width * 0.75
+            dotColorsFor: root.sampleEventColors
             onDayClicked: date => selectedDate = date
         }
 
@@ -384,6 +414,76 @@ Column {
                 text: tile.index + 1
                 font.pixelSize: Theme.fontSizeLarge
                 opacity: tile.maskWidth > width + Theme.spacingM ? 1 : 0
+            }
+        }
+    }
+
+    Section {
+        text: "Settings"
+    }
+
+    Column {
+        id: settingsExample
+
+        property bool notifications: true
+        property int volume: 40
+        property string density: "Comfortable"
+        property string alignment: "start"
+
+        width: parent.width
+        spacing: SettingsMetrics.cardGap
+
+        SettingsCard {
+            title: "Rows"
+
+            SettingsToggleRow {
+                text: "Notifications"
+                description: "Show a banner for new messages"
+                iconName: "notifications"
+                checked: settingsExample.notifications
+                onToggled: checked => settingsExample.notifications = checked
+            }
+
+            SettingsSliderRow {
+                text: "Volume"
+                value: settingsExample.volume
+                unit: "%"
+                minimumLabel: "Muted"
+                onSliderValueChanged: newValue => settingsExample.volume = newValue
+            }
+
+            SettingsDropdownRow {
+                text: "Density"
+                options: ["Compact", "Comfortable", "Spacious"]
+                currentValue: settingsExample.density
+                onValueChanged: value => settingsExample.density = value
+            }
+
+            SettingsButtonGroupRow {
+                text: "Alignment"
+                model: ["Start", "Center", "End"]
+                values: ["start", "center", "end"]
+                value: settingsExample.alignment
+                onValueSelected: value => settingsExample.alignment = value
+            }
+
+            SettingsLinkRow {
+                title: "Source"
+                subtitle: "github.com/duxlabs-dev/dux-qml-common"
+                url: "https://github.com/duxlabs-dev/dux-qml-common"
+            }
+        }
+
+        SettingsCard {
+            title: "Collapsible"
+            collapsible: true
+            expanded: false
+
+            SettingsRow {
+                title: "Clickable row"
+                subtitle: "With a chevron"
+                clickable: true
+                showChevron: true
             }
         }
     }

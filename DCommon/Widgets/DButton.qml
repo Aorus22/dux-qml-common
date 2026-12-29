@@ -5,6 +5,9 @@ import qs.DCommon.Design
 StyledButton {
     id: root
 
+    // ripples on Enter; a pointer press morphs the corners
+    property bool pressFeedback: true
+
     property bool busy: false
     property string reserveText: ""
     property string shape: "round"
@@ -35,6 +38,7 @@ StyledButton {
         }
         return danger ? Style.onError : Style.buttonText;
     }
+    property color iconColor: textColor
     property color focusRingColor: Style.focusRingColor
     property int buttonHeight: DesignSystem.material ? Style.buttonHeightS : DesignSystem.buttonHeightS
     readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : (DesignSystem.tahoe ? DesignSystem.fontSizeBody : Style.fontSizeMedium)
@@ -45,6 +49,7 @@ StyledButton {
             return Style.spacingL;
         return Style.spacingXL;
     }
+    // opt-in press scale; it blurs text and icons at fractional display scales
     property bool enableScaleAnimation: false
     property bool enableRipple: Style.enableRippleEffects
     property real minimumWidth: Style.buttonMinWidth
@@ -97,15 +102,15 @@ StyledButton {
     }
 
     Behavior on pressProgress {
-        enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+        enabled: !Style.reduceMotion
         DAnim {
             duration: Style.expressiveDurations.expressiveEffects
-            easing.bezierCurve: Style.expressiveCurves.standard
+            easing.bezierCurve: Style.expressiveCurves.expressiveEffects
         }
     }
 
     Behavior on scale {
-        enabled: enableScaleAnimation && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+        enabled: enableScaleAnimation && !Style.reduceMotion
         DAnim {
             duration: Style.expressiveDurations.expressiveFastSpatial
             easing.bezierCurve: Style.expressiveCurves.expressiveFastSpatial
@@ -161,7 +166,7 @@ StyledButton {
             DIcon {
                 name: root.iconName
                 size: root.iconSize
-                color: root.contentColor
+                color: root.enabled ? root.iconColor : Style.onSurface_38
                 visible: !root.busy
             }
             Loader {
@@ -182,10 +187,20 @@ StyledButton {
             wrapMode: root.wrapText ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
             elide: root.wrapText ? Text.ElideNone : Text.ElideRight
             text: root.text
+            // the box keeps reserveText's width; a shorter label sits in its middle
+            horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.labelSize
             font.weight: DesignSystem.controlFontWeight
             color: root.contentColor
             anchors.verticalCenter: parent.verticalCenter
         }
+    }
+
+    DPressFeedback {
+        control: root
+        active: root.pressFeedback
+        depth: 0
+        rippleColor: root.textColor
+        enableRipple: root.enableRipple
     }
 }

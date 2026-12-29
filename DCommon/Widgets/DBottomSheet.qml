@@ -23,11 +23,13 @@ FocusScope {
     property Item returnFocusItem: null
     default property alias content: body.data
     readonly property alias contentItem: body
+    // top edge of the sheet in its own coordinates; follows the slide and the handle drag
+    readonly property real surfaceTop: surface.y
     readonly property bool animating: slide.running
     readonly property bool active: opened || progress > 0
     readonly property Item focusTarget: initialFocusItem?.visible && initialFocusItem.enabled ? initialFocusItem : focusItems(body)[0] ?? root
     readonly property real focusPadding: Style.focusRingOffset + Style.focusRingWidth
-    readonly property bool animationsEnabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+    readonly property bool animationsEnabled: !Style.reduceMotion
     property real progress: opened ? 1 : 0
     property real dragOffset: 0
     property bool backwardsFocus: false
@@ -280,7 +282,7 @@ FocusScope {
             Item {
                 id: header
                 x: root.padding
-                y: handleArea.height
+                y: root.title !== "" ? (handleArea.height + Style.bottomSheetHandleHeight) / 2 + Style.spacingS : handleArea.height
                 width: parent.width - root.padding * 2
                 height: heading.implicitHeight
                 visible: root.title !== ""
@@ -291,7 +293,7 @@ FocusScope {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.title
-                    font.pixelSize: Style.fontSizeLarge
+                    font.pixelSize: Style.fontSizeXLarge
                     font.weight: DesignSystem.headerFontWeight
                     color: Style.onSurface
                     elide: Text.ElideRight

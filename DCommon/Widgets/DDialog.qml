@@ -17,9 +17,9 @@ FocusScope {
     property bool popout: false
     property bool opened: true
     readonly property bool nativeWindow: windowControls !== null
-    property real contentSpacing: DesignSystem.tahoe ? 10 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.spacingM : (nativeWindow || popout ? Style.spacingM : Style.spacingL))
-    property real actionSpacing: DesignSystem.tahoe ? 12 : (nativeWindow || popout ? contentSpacing : Style.spacingXL)
-    property real padding: DesignSystem.tahoe ? 16 : (DesignSystem.adwaita ? DesignSystem.spacingL : (nativeWindow || popout ? Style.spacingL : Style.spacingXL))
+    property real contentSpacing: DesignSystem.tahoe ? 10 : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.spacingM : Style.spacingM)
+    property real actionSpacing: DesignSystem.tahoe ? 12 : contentSpacing
+    property real padding: DesignSystem.tahoe ? 16 : (DesignSystem.adwaita ? DesignSystem.spacingL : Style.spacingL)
     property real maximumWidth: Style.dialogMaxWidth
     property real maximumHeight: Infinity
     property color surfaceColor: DesignSystem.material ? (nativeWindow ? Style.cardSurface : Style.hostSurface) : DesignSystem.popupBg
@@ -64,6 +64,14 @@ FocusScope {
             root.accepted();
             event.accepted = true;
             return;
+        case Qt.Key_Tab:
+        case Qt.Key_Backtab:
+            // only stops handle Tab themselves; from anywhere else it could start behind the dialog
+            if (!root.overlayOpen || event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
+                return;
+            root.focusEnd(event.key === Qt.Key_Backtab);
+            event.accepted = true;
+            return;
         }
     }
 
@@ -87,31 +95,32 @@ FocusScope {
     readonly property Item windowActiveFocusItem: root.Window.window?.activeFocusItem ?? null
     onWindowActiveFocusItemChanged: {
         revealFocus();
-        if (!overlayOpen)
-            return;
-        if (FocusNavigation.keepsFocus(root, windowActiveFocusItem))
-            lastFocused = windowActiveFocusItem;
-        else
+        if (overlayOpen && !FocusNavigation.keepsFocus(root, windowActiveFocusItem))
             Qt.callLater(reclaimFocus);
     }
 
     // An overlay shares its window with the app and a FocusScope doesn't fence Tab, so focus would walk out behind
-    // the scrim, where Escape no longer reaches the dialog. Past either end it wraps instead.
-    readonly property bool overlayOpen: !embedded && opened
+    // the scrim, where Escape no longer reaches the dialog. The empty items around surface catch Tab at either end
+    // and wrap it, so focus that still gets out was taken by something else and goes back to where it was.
+    readonly property bool overlayOpen: !embedded && opened && visible
     property real overlayOpenedAt: 0
-    property Item lastFocused: null
-    onOverlayOpenChanged: {
-        overlayOpenedAt = overlayOpen ? Date.now() : 0;
-        lastFocused = null;
+    onOverlayOpenChanged: overlayOpenedAt = overlayOpen ? Date.now() : 0
+
+    function focusEnd(last) {
+        const stops = FocusNavigation.tabStops(surface);
+        (stops[last ? stops.length - 1 : 0] ?? root).forceActiveFocus(Qt.TabFocusReason);
     }
 
     function reclaimFocus() {
         const item = windowActiveFocusItem;
         if (!overlayOpen || !item || FocusNavigation.keepsFocus(root, item))
             return;
-        const stops = FocusNavigation.tabStops(surface);
-        const target = lastFocused === stops[0] ? stops[stops.length - 1] : stops[0];
-        (target ?? root).forceActiveFocus(Qt.TabFocusReason);
+        root.forceActiveFocus(Qt.TabFocusReason);
+        // the scope skips a disabled item by itself, but not a hidden one
+        if (!windowActiveFocusItem.visible) {
+            surface.forceActiveFocus();
+            surface.focus = false;
+        }
     }
 
     data: [
@@ -123,6 +132,7 @@ FocusScope {
 
             MouseArea {
                 anchors.fill: parent
+                hoverEnabled: true
                 onClicked: {
                     if (root.closeEnabled)
                         root.rejected();
@@ -130,11 +140,18 @@ FocusScope {
             }
 
             Behavior on opacity {
-                enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
                 }
+            }
+        },
+        Item {
+            activeFocusOnTab: root.overlayOpen
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    root.focusEnd(true);
             }
         },
         Item {
@@ -150,14 +167,14 @@ FocusScope {
             opacity: root.embedded || root.opened ? 1 : 0
 
             Behavior on entryScale {
-                enabled: !root.embedded && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !root.embedded && !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveDefaultSpatial
                     easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
                 }
             }
             Behavior on opacity {
-                enabled: !root.embedded && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !root.embedded && !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -189,6 +206,7 @@ FocusScope {
             MouseArea {
                 anchors.fill: parent
                 enabled: !root.embedded
+                hoverEnabled: true
             }
 
             DWindowHeader {
@@ -205,8 +223,9 @@ FocusScope {
                 titleWeight: root.nativeWindow ? Style.fontWeightMedium : Style.fontWeight
                 wrapTitle: !root.nativeWindow
                 horizontalPadding: root.nativeWindow ? -1 : 0
-                verticalPadding: root.nativeWindow ? Style.windowInset : Style.spacingXS
+                verticalPadding: root.nativeWindow ? Style.windowInset : 0
                 closeEnabled: root.closeEnabled
+                closeVisible: root.nativeWindow
                 onCloseRequested: root.rejected()
             }
 
@@ -255,6 +274,13 @@ FocusScope {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.padding
                 spacing: Style.spacingS
+            }
+        },
+        Item {
+            activeFocusOnTab: root.overlayOpen
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    root.focusEnd(false);
             }
         }
     ]

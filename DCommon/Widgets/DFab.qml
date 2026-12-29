@@ -7,6 +7,9 @@ import qs.DCommon.Design
 StyledButton {
     id: root
 
+    // ripples on Enter
+    property bool pressFeedback: true
+
     property string iconName: ""
     property string colorRole: "primaryContainer"
     property bool busy: false
@@ -28,6 +31,8 @@ StyledButton {
         }
     }
     readonly property color contentColor: {
+        if (!enabled)
+            return Style.onSurface_38;
         switch (colorRole) {
         case "secondaryContainer":
             return DesignSystem.tahoe ? DesignSystem.textColor : Style.onSecondaryContainer;
@@ -44,7 +49,7 @@ StyledButton {
     implicitHeight: DesignSystem.material ? Style.buttonHeightM : DesignSystem.buttonHeightM
     implicitWidth: extended ? Math.max(implicitHeight, contentRow.implicitWidth + Style.spacingL * 2) : implicitHeight
     radius: DesignSystem.tahoe ? height / 2 : (DesignSystem.adwaita ? DesignSystem.cardRadius : (DesignSystem.paper ? DesignSystem.controlRadius : Math.min(Style.cornerRadiusL, height / 2)))
-    color: containerColor
+    color: enabled ? containerColor : Style.onSurface_10
     border.width: DesignSystem.tahoe ? 1 : 0
     border.color: DesignSystem.tahoe ? DesignSystem.borderColor : "transparent"
     Accessible.name: text || tooltipText || iconName
@@ -63,7 +68,7 @@ StyledButton {
     Loader {
         anchors.fill: parent
         z: -1
-        active: Style.elevationEnabled && !root.paperActive
+        active: Style.elevationEnabled && root.enabled && !root.paperActive
         sourceComponent: ElevationShadow {
             level: Style.elevationLevel3
             targetColor: root.color
@@ -127,5 +132,12 @@ StyledButton {
             color: root.contentColor
             anchors.verticalCenter: parent.verticalCenter
         }
+    }
+
+    DPressFeedback {
+        control: root
+        active: root.pressFeedback
+        depth: 0
+        rippleColor: root.contentColor
     }
 }

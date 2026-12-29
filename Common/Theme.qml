@@ -183,6 +183,7 @@ Singleton {
     property real spacingL: 16
     property real spacingXL: 24
 
+    readonly property real fontScale: 1
     property real fontSizeSmall: 12
     property real fontSizeMedium: 14
     property real fontSizeLarge: 16
@@ -226,7 +227,9 @@ Singleton {
     }
 
     property bool shapeMorph: true
+    property bool buttonPressExpand: true
     property bool pillControls: true
+    property bool classicStyle: false
 
     function buttonRadius(width, height, sizeHeight, pressed, round) {
         return Shape.buttonRadius(width, height, sizeHeight, pressed, round, shapeScale, fixedRadius, shapeMorph, pillControls);
@@ -263,6 +266,7 @@ Singleton {
     readonly property real sliderStopSize: 4
     readonly property real sliderTickSize: 3
     readonly property real sliderTrackMinAlpha: 0.4
+    readonly property real selectedLayerMinAlpha: 0.4
     readonly property real menuItemHeight: 40
     readonly property real outlineWidth: 1
     readonly property real outlineWidthFocused: 2
@@ -295,6 +299,8 @@ Singleton {
     readonly property real popupEnterScale: 0.92
     readonly property real pendingOpacity: 0.6
     readonly property real spinnerStrokeWidth: 2
+    readonly property real linearProgressThickness: 4
+    readonly property real linearProgressGapSize: 4
     readonly property color circularWavyProgressColor: primary
     readonly property color circularWavyProgressTrackColor: secondaryContainer
     readonly property real circularWavyProgressSize: 48
@@ -369,13 +375,9 @@ Singleton {
     property int fontWeight: Font.Normal
 
     property int shorterDuration: 100
-    property int shortDuration: 200
-    property int mediumDuration: 350
-    property int standardEasing: Easing.OutCubic
-    property int emphasizedEasing: Easing.OutQuart
+    property int shortDuration: 150
+    property int mediumDuration: 300
 
-    readonly property int currentAnimationSpeed: SettingsData.animationSpeed
-    readonly property int currentAnimationBaseDuration: 500
     readonly property bool elevationEnabled: true
 
     readonly property real stateLayerHover: 0.08
@@ -384,9 +386,6 @@ Singleton {
     readonly property real stateLayerDrag: 0.16
 
     readonly property var springSpecs: ({
-            "expressive": [560, 37],
-            "fast": [220, 23],
-            "default": [300, 24],
             "fastSpatial": [800, 33.9],
             "defaultSpatial": [380, 31.2],
             "slowSpatial": [200, 22.6],
@@ -395,15 +394,13 @@ Singleton {
             "slowEffects": [800, 56.6]
         })
     readonly property var springDampingScales: [1.22, 1.0, 0.82]
-    readonly property bool springMotionDisabled: currentAnimationBaseDuration <= 0
 
-    function springPreset(name, baseDuration) {
-        const spec = springSpecs[name] ?? springSpecs["default"];
-        const f = Math.max(0.05, baseDuration / 500);
-        const bounce = springDampingScales[Math.round(SettingsData.springBounce)] ?? 1;
+    function springPreset(name) {
+        const spec = springSpecs[name];
+        const dampingScale = name.endsWith("Spatial") ? (springDampingScales[SettingsData.springBounce] ?? 1) : 1;
         return {
-            "stiffness": spec[0] / (f * f),
-            "damping": spec[1] / f * bounce,
+            "stiffness": spec[0],
+            "damping": spec[1] * dampingScale,
             "mass": 1
         };
     }
@@ -432,12 +429,6 @@ Singleton {
         })
 
     readonly property var expressiveCurves: ({
-            "emphasized": [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1],
-            "emphasizedAccel": [0.3, 0, 0.8, 0.15, 1, 1],
-            "emphasizedDecel": [0.05, 0.7, 0.1, 1, 1, 1],
-            "standard": [0.2, 0, 0, 1, 1, 1],
-            "standardAccel": [0.3, 0, 1, 1, 1, 1],
-            "standardDecel": [0, 0, 0, 1, 1, 1],
             "expressiveFastSpatial": [0.42, 1.67, 0.21, 0.9, 1, 1],
             "expressiveDefaultSpatial": [0.38, 1.21, 0.22, 1, 1, 1],
             "expressiveSlowSpatial": [0.39, 1.29, 0.35, 0.98, 1, 1],

@@ -17,14 +17,12 @@ Flickable {
     property bool horizontal: false
     property bool fadeEdges: true
     property real fadeLength: Style.spacingXL
-    property real fadeTopInset: 0
-    property real fadeBottomInset: 0
-    property real fadeSideInset: 0
-    readonly property real revealInsetTop: fadeEdges ? fadeTopInset + fadeLength : 0
-    readonly property real revealInsetBottom: fadeEdges ? fadeBottomInset + fadeLength : 0
+    readonly property real fadeInset: fadeEdges && Style.scrollShadowsEnabled ? fadeLength : 0
+    // Space at the view's top that the fade or something drawn over it covers
+    property real revealInsetTop: fadeInset
 
     function revealRange(top, bottom) {
-        contentY = Reveal.contentYFor(flickable, top, bottom, revealInsetTop, revealInsetBottom);
+        contentY = Reveal.contentYFor(flickable, top, bottom, revealInsetTop);
     }
     property real mouseWheelSpeed: Scroll.mouseWheelSpeed
     property bool wheelEnabled: true
@@ -139,14 +137,7 @@ Flickable {
                     "time": currentTime
                 });
                 velocitySamples = velocitySamples.filter(s => currentTime - s.time < Scroll.velocitySampleWindowMs);
-
-                if (velocitySamples.length > 1) {
-                    const totalDelta = velocitySamples.reduce((sum, s) => sum + s.delta, 0);
-                    const timeSpan = currentTime - velocitySamples[0].time;
-                    if (timeSpan > 0) {
-                        flickable.momentumVelocity = Math.max(-Scroll.maxMomentumVelocity, Math.min(Scroll.maxMomentumVelocity, totalDelta / timeSpan * 1000));
-                    }
-                }
+                flickable.momentumVelocity = WheelInput.flingVelocity(velocitySamples, currentTime, Scroll.velocitySampleWindowMs, Scroll.maxMomentumVelocity);
 
                 if (timeDelta < Scroll.momentumTimeThreshold) {
                     momentum = momentum * momentumRetention + delta * Scroll.momentumDeltaFactor;
@@ -171,12 +162,26 @@ Flickable {
         }
 
         function release() {
-            if (!sessionUsedMouseWheel && Math.abs(flickable.momentumVelocity) >= Scroll.minMomentumVelocity) {
-                startMomentum();
-            } else {
-                velocitySamples = [];
-                flickable.momentumVelocity = 0;
+            if (!sessionUsedMouseWheel) {
+                flickable.momentumVelocity = WheelInput.flingVelocity(velocitySamples, Date.now(), Scroll.velocitySampleWindowMs, Scroll.maxMomentumVelocity);
+                if (Math.abs(flickable.momentumVelocity) >= Scroll.minMomentumVelocity) {
+                    startMomentum();
+                    return;
+                }
             }
+            velocitySamples = [];
+            flickable.momentumVelocity = 0;
+        }
+    }
+
+    // a vertical WheelHandler never gets pure sideways wheel events, and a non-interactive Flickable drops them too
+    WheelHandler {
+        enabled: flickable.wheelEnabled && flickable.horizontal && !flickable.interactive
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            if (event.angleDelta.y === 0 && event.pixelDelta.y === 0)
+                wheelHandler.handleWheel(event);
         }
     }
 
@@ -243,19 +248,8 @@ Flickable {
         }
     }
 
-    Loader {
-        parent: flickable
-        anchors.fill: parent
-        anchors.topMargin: flickable.fadeTopInset
-        anchors.bottomMargin: flickable.fadeBottomInset
-        anchors.leftMargin: flickable.fadeSideInset
-        anchors.rightMargin: flickable.fadeSideInset
-        z: 1
-        active: flickable.fadeEdges && !flickable.horizontal && flickable.contentHeight > flickable.height + 1
-        sourceComponent: DEdgeFade {
-            target: flickable
-            length: flickable.fadeLength
-        }
+    DTopFade {
+        view: flickable
     }
 
     ScrollBar.vertical: DScrollbar {

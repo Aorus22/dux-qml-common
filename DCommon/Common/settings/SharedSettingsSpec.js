@@ -103,6 +103,15 @@ var SPEC = {
         coerce: Shape.normalizeFixedRadius,
         onChange: "updateCompositorLayout"
     },
+    focusRingEnabled: {
+        def: true
+    },
+    focusRingWidth: {
+        def: 1.5
+    },
+    focusRingColor: {
+        def: "primary"
+    },
     clockFormat: {
         def: "auto"
     },
@@ -118,8 +127,8 @@ var SPEC = {
     useFahrenheit: {
         def: false
     },
-    animationDuration: {
-        def: 250
+    motionDuration: {
+        def: 2
     },
     enableRippleEffects: {
         def: true
@@ -135,6 +144,12 @@ var SPEC = {
     },
     scrollbarsEnabled: {
         def: true
+    },
+    scrollShadowsEnabled: {
+        def: true
+    },
+    switchStateIcons: {
+        def: false
     },
     blurBorderEnabled: {
         def: false

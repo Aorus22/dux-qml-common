@@ -34,6 +34,20 @@ Row {
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
     property real maximumWidth: -1
     property bool fillWidth: false
+    // With fillWidth: width shares of the selected button and of a pressed unselected one; the others take 1
+    property real selectedWidthShare: 1
+    property real pressedWidthShare: 1
+    property int optionIconSize: Style.iconSize
+    readonly property bool sharesWidth: fillWidth && (selectedWidthShare !== 1 || pressedWidthShare !== 1)
+    readonly property real totalWidthShares: {
+        if (!sharesWidth)
+            return 0;
+        _segmentRevision;
+        let total = 0;
+        for (let i = 0; i < repeater.count; i++)
+            total += repeater.itemAt(i)?.widthShare ?? 1;
+        return total;
+    }
     property int _segmentRevision: 0
     // Width before maximumWidth applies, so a caller can derive the cap from it without a layout loop
     readonly property real naturalWidth: {
@@ -50,15 +64,8 @@ Row {
         return (maximumWidth - spacing * (count - 1)) / count - Style.spacingXS;
     }
     readonly property bool macTahoeActive: DesignSystem.tahoe
-    readonly property bool macTahoeTinted: DesignSystem.tahoeTinted
-    readonly property bool macTahoeLight: DesignSystem.isLightMode
     readonly property bool adwaitaActive: DesignSystem.adwaita
     readonly property bool paperActive: DesignSystem.paper
-    readonly property color macTahoeTrackFill: DesignSystem.controlFill
-    readonly property color macTahoeActiveFill: DesignSystem.selectedFill
-    readonly property color macTahoeActiveBorder: DesignSystem.borderStrong
-    readonly property color macTahoeActiveText: DesignSystem.textColor
-    readonly property color macTahoeInactiveText: DesignSystem.textMuted
     readonly property real outerRadius: macTahoeActive ? (buttonHeight / 2) : (adwaitaActive || paperActive ? DesignSystem.controlRadius : (Style.pillControls ? Style.fullRadius(buttonHeight, buttonHeight) : Style.cornerRadiusL))
     // Separate whole buttons when selection no longer changes their shape.
     readonly property real innerRadius: (macTahoeActive || adwaitaActive || paperActive) ? 0 : (Style.pillControls ? Math.min(Style.innerRadius("s"), outerRadius) : outerRadius)
@@ -73,7 +80,7 @@ Row {
 
     Timer {
         id: animationTimer
-        interval: Style.shortDuration
+        interval: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveFastSpatial
         onTriggered: {
             root.userInteracted = false;
             root.animationCompleted();
@@ -156,7 +163,7 @@ Row {
             values: root.model
         }
 
-        delegate: StyledButton {
+        delegate: DButtonGroupSegment {
             id: segment
 
             focusPolicy: activeFocus || index === root.focusIndex ? Qt.StrongFocus : Qt.ClickFocus
@@ -173,18 +180,22 @@ Row {
             }
 
             Accessible.role: root.multiSelect ? Accessible.CheckBox : root.arrowKeysSelect ? Accessible.RadioButton : Accessible.Button
-            Accessible.name: buttonText.text
-            checkable: true
+            text: typeof modelData === "string" ? modelData : modelData.text || ""
             checked: selected
             property bool selected: multiSelect ? root.currentSelection.includes(modelData) : (index === root.currentIndex)
-            property bool visualFirst: index === 0
-            property bool visualLast: index === repeater.count - 1
-            property bool prevSelected: index > 0 ? root.isSelected(index - 1) : false
-            property bool nextSelected: index < repeater.count - 1 ? root.isSelected(index + 1) : false
-            readonly property real joinRadius: (root.macTahoeActive || root.adwaitaActive || root.paperActive) ? 0 : (!Style.shapeMorph ? root.innerRadius : (pressed ? root.pressedInnerRadius : (selected ? root.outerRadius : root.innerRadius)))
-            readonly property real leftRadius: visualFirst ? root.outerRadius : joinRadius
-            readonly property real rightRadius: visualLast ? root.outerRadius : joinRadius
-            readonly property color contentColor: !root.enabled ? Style.onSurface_38 : (root.macTahoeActive ? (selected ? root.macTahoeActiveText : root.macTahoeInactiveText) : (root.adwaitaActive ? Style.onSurface : (root.paperActive ? (selected ? Style.onPrimary : Style.onSurface) : (selected ? root.selectedContentColor : root.unselectedContentColor))))
+            first: index === 0
+            last: index === repeater.count - 1
+            outerRadius: root.outerRadius
+            innerRadius: root.innerRadius
+            pressedInnerRadius: root.pressedInnerRadius
+            animateShape: root.interactionStarted
+            animateColor: root.userInteracted
+            selectedColor: root.selectedColor
+            selectedContentColor: root.selectedContentColor
+            unselectedColor: root.unselectedColor
+            unselectedContentColor: root.unselectedContentColor
+            focusRingColor: root.focusRingColor
+            tooltipText: (typeof modelData === "object" && modelData.tooltip) ? modelData.tooltip : (buttonText.visible ? "" : buttonText.text)
 
             readonly property bool showsCheck: !root.macTahoeActive && !root.adwaitaActive && !root.paperActive && root.checkEnabled && !root.iconOnly && selected
             readonly property bool hasOptionIcon: typeof modelData === "object" && !!modelData.icon
@@ -195,7 +206,21 @@ Row {
             // Reading Text.implicitWidth lays the label out on the spot and notifies mid-binding, so the exported width measures it instead
             readonly property real naturalWidth: Math.max(iconsNaturalWidth + (showsLabel ? Math.ceil(labelMetrics.advanceWidth) : 0) + root.buttonPadding * 2, root.minButtonWidth)
 
+            readonly property real widthShare: selected ? root.selectedWidthShare : (pressed && Style.shapeMorph && Style.buttonPressExpand ? root.pressedWidthShare : 1)
+            readonly property bool revealsLabel: root.labelOnlySelected && hasOptionIcon
+            property real labelReveal: showsLabel ? 1 : 0
+
+            Behavior on labelReveal {
+                enabled: segment.revealsLabel && root.userInteracted && !Style.reduceMotion
+                DAnim {
+                    duration: Style.expressiveDurations.expressiveEffects
+                    easing.bezierCurve: Style.expressiveCurves.expressiveEffects
+                }
+            }
+
             readonly property real baseWidth: {
+                if (root.sharesWidth)
+                    return Math.max(0, root.width - root.spacing * (repeater.count - 1)) * widthShare / Math.max(widthShare, root.totalWidthShares);
                 if (root.fillWidth)
                     return Math.max(0, (root.width - root.spacing * (repeater.count - 1)) / Math.max(1, repeater.count));
                 const natural = Math.max(contentNaturalWidth + root.buttonPadding * 2, root.minButtonWidth);
@@ -211,89 +236,25 @@ Row {
             width: baseWidth
             height: root.buttonHeight
 
-            color: !root.enabled ? Style.onSurface_10 : (root.macTahoeActive ? root.macTahoeTrackFill : (root.adwaitaActive ? (selected ? DesignSystem.controlFillPressed : DesignSystem.controlFill) : (root.paperActive ? (selected ? Style.primary : DesignSystem.cardBg) : (selected ? root.selectedColor : root.unselectedColor))))
-            border.color: root.paperActive ? DesignSystem.borderStrong : (root.adwaitaActive ? DesignSystem.borderColor : "transparent")
-            border.width: root.paperActive ? DesignSystem.borderWidth : (root.adwaitaActive ? 1 : 0)
-            Rectangle {
-                visible: root.macTahoeActive && segment.selected
-                anchors.fill: parent
-                anchors.margins: 3
-                radius: height / 2
-                color: root.macTahoeActiveFill
-                border.width: 1
-                border.color: root.macTahoeActiveBorder
-            }
-
-            topLeftRadius: mirrored ? rightRadius : leftRadius
-            bottomLeftRadius: mirrored ? rightRadius : leftRadius
-            topRightRadius: mirrored ? leftRadius : rightRadius
-            bottomRightRadius: mirrored ? leftRadius : rightRadius
-
-            Behavior on topLeftRadius {
-                enabled: root.interactionStarted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+            Behavior on width {
+                enabled: root.sharesWidth && root.interactionStarted && !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveFastSpatial
-                    easing.bezierCurve: Style.expressiveCurves.standard
+                    easing.bezierCurve: Style.expressiveCurves.expressiveFastSpatial
                 }
-            }
-
-            Behavior on topRightRadius {
-                enabled: root.interactionStarted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
-                DAnim {
-                    duration: Style.expressiveDurations.expressiveFastSpatial
-                    easing.bezierCurve: Style.expressiveCurves.standard
-                }
-            }
-
-            Behavior on bottomLeftRadius {
-                enabled: root.interactionStarted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
-                DAnim {
-                    duration: Style.expressiveDurations.expressiveFastSpatial
-                    easing.bezierCurve: Style.expressiveCurves.standard
-                }
-            }
-
-            Behavior on bottomRightRadius {
-                enabled: root.interactionStarted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
-                DAnim {
-                    duration: Style.expressiveDurations.expressiveFastSpatial
-                    easing.bezierCurve: Style.expressiveCurves.standard
-                }
-            }
-
-            Behavior on color {
-                enabled: root.userInteracted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
-                DColorAnim {
-                    duration: Style.expressiveDurations.expressiveEffects
-                    easing.bezierCurve: Style.expressiveCurves.expressiveEffects
-                }
-            }
-
-            StateLayer {
-                id: stateLayer
-                control: segment
-                enabled: root.enabled
-                disabled: !root.enabled
-                stateColor: segment.contentColor
-                transitionDuration: Style.expressiveDurations.expressiveEffects
-                transitionCurve: Style.expressiveCurves.expressiveEffects
-                tooltipText: (typeof modelData === "object" && modelData.tooltip) ? modelData.tooltip : (buttonText.visible ? "" : buttonText.text)
-            }
-
-            FocusRing {
-                radius: Math.min(Style.fullRadius(width, height), root.outerRadius + Style.focusRingOffset)
-                visible: segment.visualFocus
-                border.color: root.focusRingColor
             }
 
             Item {
                 id: contentItem
                 anchors.centerIn: parent
-                implicitWidth: contentRow.implicitWidth
+                // A revealed label widens the content as it fades in, so the icon slides over instead of jumping
+                implicitWidth: segment.revealsLabel ? Math.min(segment.width - root.buttonPadding * 2, (segment.showsCheck ? checkIcon.width + contentRow.spacing : 0) + optionIcon.width + (contentRow.spacing + buttonText.width) * segment.labelReveal) : contentRow.implicitWidth
                 implicitHeight: contentRow.implicitHeight
+                clip: segment.revealsLabel
 
                 Row {
                     id: contentRow
+                    anchors.left: parent.left
                     spacing: Style.spacingS
 
                     DIcon {
@@ -307,7 +268,7 @@ Row {
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on opacity {
-                            enabled: root.userInteracted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                            enabled: root.userInteracted && !Style.reduceMotion
                             DAnim {
                                 duration: Style.expressiveDurations.expressiveEffects
                                 easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -315,7 +276,7 @@ Row {
                         }
 
                         Behavior on scale {
-                            enabled: root.userInteracted && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                            enabled: root.userInteracted && !Style.reduceMotion
                             DAnim {
                                 duration: Style.expressiveDurations.expressiveFastSpatial
                                 easing.bezierCurve: Style.expressiveCurves.expressiveFastSpatial
@@ -326,16 +287,16 @@ Row {
                     DIcon {
                         id: optionIcon
                         name: typeof modelData === "object" ? modelData.icon || "" : ""
-                        size: Style.iconSize
+                        size: root.optionIconSize
                         color: segment.contentColor
-                        filled: segment.selected
+                        filled: segment.selected && modelData.filled !== false
                         visible: segment.hasOptionIcon
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     StyledText {
                         id: buttonText
-                        visible: segment.showsLabel
+                        visible: segment.showsLabel || segment.labelReveal > 0
 
                         readonly property real capAvailable: {
                             if (root._segmentCap <= 0)
@@ -344,12 +305,14 @@ Row {
                             return Math.max(0, cap - root.buttonPadding * 2 - (segment.showsCheck ? checkIcon.width + contentRow.spacing : 0) - (segment.hasOptionIcon ? optionIcon.width + contentRow.spacing : 0));
                         }
 
-                        text: typeof modelData === "string" ? modelData : modelData.text || ""
+                        text: segment.text
                         font.pixelSize: root.textSize
                         font.weight: Style.fontWeightMedium
-                        color: segment.contentColor
+                        color: segment.revealsLabel ? Style.withAlpha(segment.contentColor, segment.contentColor.a * segment.labelReveal) : segment.contentColor
                         anchors.verticalCenter: parent.verticalCenter
-                        width: capAvailable < 0 ? implicitWidth : Math.min(implicitWidth, capAvailable)
+                        // A revealed label fits the button's final width share, so it elides instead of being clipped
+                        readonly property real shareAvailable: segment.revealsLabel ? Math.max(0, segment.baseWidth - root.buttonPadding * 2 - optionIcon.width - contentRow.spacing - (segment.showsCheck ? checkIcon.width + contentRow.spacing : 0)) : -1
+                        width: Math.min(implicitWidth, capAvailable < 0 ? implicitWidth : capAvailable, shareAvailable < 0 ? implicitWidth : shareAvailable)
                         wrapMode: Text.NoWrap
                     }
                 }

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import "IconUrl.js" as IconUrl
 
 Singleton {
     id: root
@@ -56,7 +57,7 @@ Singleton {
         IconImage {
             required property string poolKey
             required property int poolSize
-            required property int poolBytes
+            property int poolBytes: 0
 
             anchors.fill: parent
             backer.sourceSize: Qt.size(poolSize, poolSize)
@@ -66,7 +67,7 @@ Singleton {
         }
     }
 
-    function acquire(slot, key, source, size, dpr) {
+    function acquire(slot, key, source, size) {
         let item = _idle[key];
         if (item && !isDestroyable(item)) {
             delete _idle[key];
@@ -79,11 +80,9 @@ Singleton {
             removeIdleKey(key);
             _idleBytes = Math.max(0, _idleBytes - itemBytes(item));
         } else {
-            const px = Math.round(size * dpr);
             item = imageComponent.createObject(shelf, {
                 poolKey: key,
                 poolSize: size,
-                poolBytes: px * px * 4,
                 source: source
             });
         }
@@ -121,6 +120,7 @@ Singleton {
             destroyIfPossible(item);
             return;
         }
+        item.poolBytes = IconUrl.shelfBytes(String(item.source), item.poolSize, _appPixelRatio());
         _idle[item.poolKey] = item;
         _idleKeys.push(item.poolKey);
         _idleBytes += item.poolBytes;
@@ -131,5 +131,13 @@ Singleton {
             _idleBytes = Math.max(0, _idleBytes - itemBytes(old));
             destroyIfPossible(old);
         }
+    }
+
+    function _appPixelRatio() {
+        let ratio = 1;
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; i++)
+            ratio = Math.max(ratio, screens[i].devicePixelRatio);
+        return ratio;
     }
 }

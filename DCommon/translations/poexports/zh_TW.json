@@ -50,8 +50,17 @@
   "Broken link": {
     "Broken link": ""
   },
+  "Buttons share the title row": {
+    "Buttons share the title row": ""
+  },
   "Cancel": {
     "Cancel": "取消"
+  },
+  "Cards": {
+    "Cards": ""
+  },
+  "Chip": {
+    "Chip": ""
   },
   "Choose icon": {
     "Choose icon": ""
@@ -65,6 +74,9 @@
   "Close": {
     "Close": "關閉"
   },
+  "Close Tab": {
+    "Close Tab": ""
+  },
   "Color": {
     "Color": "顏色"
   },
@@ -73,6 +85,9 @@
   },
   "Confirm": {
     "Confirm": "確認"
+  },
+  "Copy": {
+    "Copy": "複製"
   },
   "Copy path": {
     "Copy path": "複製路徑"
@@ -83,8 +98,14 @@
   "Created": {
     "Created": ""
   },
+  "Custom": {
+    "Custom": "自訂"
+  },
   "Decrease": {
     "Decrease": ""
+  },
+  "Default": {
+    "Default": "預設"
   },
   "Deleted": {
     "Deleted": ""
@@ -109,6 +130,9 @@
   },
   "Enter filename...": {
     "Enter filename...": ""
+  },
+  "Enter time": {
+    "Enter time": ""
   },
   "File": {
     "File": "檔案"
@@ -146,8 +170,17 @@
   "Grid view": {
     "Grid view": ""
   },
+  "Handle": {
+    "Handle": ""
+  },
   "Hibernate": {
     "Hibernate": "休眠"
+  },
+  "Hidden": {
+    "Hidden": "隱藏的"
+  },
+  "Hide details": {
+    "Hide details": ""
   },
   "Hide keyboard": {
     "Hide keyboard": ""
@@ -170,17 +203,32 @@
   "Home": {
     "Home": ""
   },
+  "Host": {
+    "Host": "主機"
+  },
   "Hour": {
     "Hour": ""
   },
   "Increase": {
     "Increase": ""
   },
+  "Inline": {
+    "Inline": ""
+  },
+  "Integrated": {
+    "Integrated": ""
+  },
+  "Inverse Surface": {
+    "Inverse Surface": ""
+  },
   "Jump to a folder you visited": {
     "Jump to a folder you visited": ""
   },
   "Last used": {
     "Last used": ""
+  },
+  "Layout": {
+    "Layout": "佈局"
   },
   "List view": {
     "List view": ""
@@ -193,6 +241,9 @@
   },
   "MB": {
     "MB": ""
+  },
+  "Match": {
+    "Match": ""
   },
   "Maximize": {
     "Maximize": "最大化"
@@ -218,11 +269,23 @@
   "Navigation": {
     "Navigation": ""
   },
+  "Nested chip": {
+    "Nested chip": ""
+  },
+  "New Tab": {
+    "New Tab": ""
+  },
   "New folder": {
     "New folder": ""
   },
   "No locations found": {
     "No locations found": ""
+  },
+  "No matches": {
+    "No matches": "不匹配"
+  },
+  "No title area, close with Esc": {
+    "No title area, close with Esc": ""
   },
   "Nothing is at this location": {
     "Nothing is at this location": ""
@@ -235,6 +298,12 @@
   },
   "Open": {
     "Open": "打開"
+  },
+  "Open in large view": {
+    "Open in large view": ""
+  },
+  "Open settings in": {
+    "Open settings in": ""
   },
   "Original location": {
     "Original location": ""
@@ -257,6 +326,9 @@
   "Power Options": {
     "Power Options": ""
   },
+  "Primary Container": {
+    "Primary Container": "主要容器"
+  },
   "Quick Access": {
     "Quick Access": ""
   },
@@ -268,6 +340,9 @@
   },
   "Rename": {
     "Rename": "重新命名"
+  },
+  "Reset to default": {
+    "Reset to default": "重設為預設值"
   },
   "Restore": {
     "Restore": ""
@@ -284,20 +359,35 @@
   "Search for a location...": {
     "Search for a location...": ""
   },
+  "Search settings": {
+    "Search settings": "搜尋設定"
+  },
   "Search...": {
     "Search...": "搜尋..."
   },
   "Searching...": {
     "Searching...": ""
   },
+  "Secondary Container": {
+    "Secondary Container": ""
+  },
   "Select File": {
     "Select File": ""
+  },
+  "Select all": {
+    "Select all": ""
   },
   "Select time": {
     "Select time": ""
   },
+  "Separate window": {
+    "Separate window": ""
+  },
   "Shift": {
     "Shift": ""
+  },
+  "Show details": {
+    "Show details": ""
   },
   "Show hidden files": {
     "Show hidden files": ""
@@ -317,17 +407,41 @@
   "Status": {
     "Status": "狀態"
   },
+  "Surface": {
+    "Surface": "表面"
+  },
+  "Surface Container": {
+    "Surface Container": ""
+  },
+  "Surface High": {
+    "Surface High": ""
+  },
+  "Surface Highest": {
+    "Surface Highest": ""
+  },
   "Suspend": {
     "Suspend": "睡眠"
   },
   "Switch User": {
     "Switch User": "切換使用者"
   },
+  "Switch to clock": {
+    "Switch to clock": ""
+  },
+  "Switch to text input": {
+    "Switch to text input": ""
+  },
   "System": {
     "System": "系統"
   },
   "TB": {
     "TB": ""
+  },
+  "Tertiary Container": {
+    "Tertiary Container": ""
+  },
+  "Thin drag handle, right-click for actions": {
+    "Thin drag handle, right-click for actions": ""
   },
   "This folder could not be opened": {
     "This folder could not be opened": ""
@@ -359,6 +473,9 @@
   "Today, %1": {
     "Today, %1": ""
   },
+  "Tooltip": {
+    "Tooltip": ""
+  },
   "Type": {
     "Type": "類型"
   },
@@ -374,6 +491,9 @@
   "Use ~ for your own home folder or type the full path": {
     "Use ~ for your own home folder or type the full path": ""
   },
+  "Window handle": {
+    "Window handle": ""
+  },
   "Workspace": {
     "Workspace": "工作區"
   },
@@ -385,6 +505,9 @@
   },
   "You do not have permission to view this folder": {
     "You do not have permission to view this folder": ""
+  },
+  "inline popout separate window": {
+    "inline popout separate window": ""
   },
   "kB": {
     "kB": ""

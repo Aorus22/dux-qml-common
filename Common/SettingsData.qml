@@ -5,14 +5,6 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    enum AnimationSpeed {
-        None,
-        Short,
-        Medium,
-        Long,
-        Custom
-    }
-
     enum TextRenderType {
         Qt,
         Native,
@@ -27,7 +19,6 @@ Singleton {
         VeryHigh
     }
 
-    property int animationSpeed: SettingsData.AnimationSpeed.Short
     property bool reduceMotion: false
     property bool blurBorderEnabled: false
     property real blurLayerOutlineOpacity: 0
@@ -43,8 +34,12 @@ Singleton {
     property bool powerMenuGridLayout: false
     property bool popoutElevationEnabled: true
     property bool scrollbarsEnabled: true
+    property bool scrollShadowsEnabled: true
+    property real sectionDividerOpacity: 0.1
+    property bool switchStateIcons: false
     property bool showExtensions: true
     property string dateFormat: "locale"
+    property int fileNameSize: 0
     property int textRenderType: SettingsData.TextRenderType.Qt
     property int textRenderQuality: SettingsData.TextRenderQuality.Default
 }

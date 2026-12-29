@@ -12,6 +12,7 @@ Row {
     property string sortKey: "name"
     property bool descending: false
     property bool showLabel: false
+    property string tooltipSide: "bottom"
 
     signal sortKeySelected(string key)
     signal directionToggled
@@ -51,95 +52,17 @@ Row {
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
-    component Segment: StyledButton {
-        id: segment
+    ControlSegment {
+        id: directionSegment
 
-        focusPolicy: Qt.TabFocus
-        required property bool leading
-        property bool round: false
-        property string tooltipText: ""
-
-        readonly property real outerRadius: DesignSystem.tahoe ? (DesignSystem.hasExplicitStyle ? height / 2 : 7) : (DesignSystem.adwaita || DesignSystem.paper ? DesignSystem.controlRadius : Style.fullRadius(width, height))
-        readonly property real startRadius: DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? 7 : (round || leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
-        readonly property real endRadius: DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? 7 : (round || !leading ? outerRadius : FileBrowserMetrics.navPairInnerRadius)
-
-        height: FileBrowserMetrics.controlSize
-        color: control.grouped || DesignSystem.tahoe && !DesignSystem.hasExplicitStyle ? "transparent" : (DesignSystem.material ? Style.chipSurface : DesignSystem.controlFill)
-        border.width: control.grouped || DesignSystem.material || (DesignSystem.tahoe && !DesignSystem.hasExplicitStyle) ? 0 : (DesignSystem.paper ? DesignSystem.borderWidth : 1)
-        border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
-        topLeftRadius: mirrored ? endRadius : startRadius
-        bottomLeftRadius: mirrored ? endRadius : startRadius
-        topRightRadius: mirrored ? startRadius : endRadius
-        bottomRightRadius: mirrored ? startRadius : endRadius
-        Accessible.name: tooltipText
-
-        Behavior on topRightRadius {
-            enabled: FileBrowserMetrics.animationsEnabled
-            DAnim {
-                duration: Style.expressiveDurations.expressiveEffects
-                easing.bezierCurve: Style.expressiveCurves.expressiveEffects
-            }
-        }
-
-        Behavior on bottomRightRadius {
-            enabled: FileBrowserMetrics.animationsEnabled
-            DAnim {
-                duration: Style.expressiveDurations.expressiveEffects
-                easing.bezierCurve: Style.expressiveCurves.expressiveEffects
-            }
-        }
-
-        Behavior on topLeftRadius {
-            enabled: FileBrowserMetrics.animationsEnabled
-            DAnim {
-                duration: Style.expressiveDurations.expressiveEffects
-                easing.bezierCurve: Style.expressiveCurves.expressiveEffects
-            }
-        }
-
-        Behavior on bottomLeftRadius {
-            enabled: FileBrowserMetrics.animationsEnabled
-            DAnim {
-                duration: Style.expressiveDurations.expressiveEffects
-                easing.bezierCurve: Style.expressiveCurves.expressiveEffects
-            }
-        }
-
-        StateLayer {
-            control: segment
-            stateColor: Style.surfaceText
-            tooltipText: segment.tooltipText
-        }
-
-        FocusRing {
-            visible: segment.visualFocus
-            radius: segment.outerRadius
-        }
-    }
-
-    Segment {
-        id: keySegment
-
-        leading: true
-        width: control.grouped ? height : control.showLabel ? Math.max(FileBrowserMetrics.navPairSegmentWidth, keyRow.implicitWidth + Style.spacingL * 2) : FileBrowserMetrics.navPairSegmentWidth
-        tooltipText: control.showLabel ? "" : I18n.tr("Sort By", "file browser sort menu section header")
+        joinEnd: true
+        grouped: control.grouped
+        width: Math.max(control.grouped ? height : FileBrowserMetrics.navPairSegmentWidth, keyRow.implicitWidth + (control.grouped ? Style.spacingS : Style.spacingL) * 2)
+        tooltipText: control.descending ? I18n.tr("Descending", "file browser sort order option") : I18n.tr("Ascending", "file browser sort order option")
+        tooltipSide: control.tooltipSide
         Accessible.name: I18n.tr("Sort By", "file browser sort menu section header")
-        Accessible.description: control.current.label
-        onClicked: control.openMenu()
-        Keys.onDownPressed: event => {
-            control.openMenu();
-            event.accepted = true;
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            visible: control.menuOpen
-            topLeftRadius: keySegment.topLeftRadius
-            topRightRadius: keySegment.topRightRadius
-            bottomLeftRadius: keySegment.bottomLeftRadius
-            bottomRightRadius: keySegment.bottomRightRadius
-            color: Style.withAlpha(Style.surfaceText, Style.stateLayerPressed)
-        }
+        Accessible.description: `${control.current.label}, ${tooltipText}`
+        onClicked: control.directionToggled()
 
         Row {
             id: keyRow
@@ -162,6 +85,40 @@ Row {
                 font.pixelSize: Style.fontSizeMedium
                 font.weight: Style.fontWeightMedium
             }
+
+            DIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: control.descending ? "arrow_downward" : "arrow_upward"
+                size: Style.iconSizeSmall
+                color: Style.surfaceText
+            }
+        }
+    }
+
+    ControlSegment {
+        id: keySegment
+
+        joinStart: true
+        grouped: control.grouped
+        width: FileBrowserMetrics.controlSize
+        iconName: control.menuOpen ? "keyboard_arrow_up" : "keyboard_arrow_down"
+        tooltipText: I18n.tr("Sort By", "file browser sort menu section header")
+        tooltipSide: control.tooltipSide
+        Accessible.description: control.current.label
+        onClicked: control.openMenu()
+        Keys.onDownPressed: event => {
+            control.openMenu();
+            event.accepted = true;
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            visible: control.menuOpen
+            topLeftRadius: keySegment.topLeftRadius
+            topRightRadius: keySegment.topRightRadius
+            bottomLeftRadius: keySegment.bottomLeftRadius
+            bottomRightRadius: keySegment.bottomRightRadius
+            color: Style.withAlpha(Style.surfaceText, Style.stateLayerPressed)
         }
 
         DDropdown {
@@ -171,7 +128,7 @@ Row {
             popupAnchorItem: control
             focusReturnTarget: keySegment
             alignPopupRight: !I18n.isRtl
-            popupWidth: FileBrowserMetrics.menuWidth
+            popupWidth: Style.menuWidth
             options: control.keys.map(entry => entry.label)
             optionIcons: control.keys.map(entry => entry.icon)
             onValueChanged: value => {
@@ -180,21 +137,6 @@ Row {
                     return;
                 control.sortKeySelected(control.keys[index].key);
             }
-        }
-    }
-
-    Segment {
-        leading: false
-        round: control.descending
-        width: FileBrowserMetrics.controlSize
-        tooltipText: control.descending ? I18n.tr("Descending", "file browser sort order option") : I18n.tr("Ascending", "file browser sort order option")
-        onClicked: control.directionToggled()
-
-        DIcon {
-            anchors.centerIn: parent
-            name: control.descending ? "arrow_downward" : "arrow_upward"
-            size: Style.iconSizeMedium
-            color: Style.surfaceText
         }
     }
 }

@@ -15,6 +15,10 @@ Item {
     property real preferredWidth: 0
     property real dragWidth: 0
     property color chipColor: Style.chipSurface
+    property real viewMinimum: FileBrowserMetrics.previewViewMinWidth
+    property color rowColor: Style.chipSurfaceNested
+    property bool closable: true
+    property var mountRoots: []
     property var resolved: []
     property var strip: []
     property string focusPath: ""
@@ -26,15 +30,20 @@ Item {
     property int folderRequest: 0
 
     readonly property real gap: FileBrowserMetrics.contentSpacing
-    readonly property real targetWidth: FilePreview.drawerWidth(available, grip.pressed ? dragWidth : preferredWidth, FileBrowserMetrics.previewDrawerMinWidth, FileBrowserMetrics.previewViewMinWidth, FileBrowserMetrics.previewDrawerRatio)
+    readonly property real targetWidth: widthFor(available)
     readonly property bool shown: open && targetWidth > 0
-    readonly property string folderName: FilePaths.baseName(body.directory.path) || body.directory.path
+    readonly property string mountName: (Array.isArray(mountRoots) ? mountRoots : []).find(mount => mount?.path?.replace(/\/+$/, "") === body.directory.path)?.name ?? ""
+    readonly property string folderName: mountName || FilePaths.baseName(body.directory.path) || body.directory.path
     readonly property real devicePixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property real stripRaster: FileBrowserMetrics.previewStripHeight * devicePixelRatio
     property real reveal: shown ? 1 : 0
 
     signal resized(real width)
     signal focusRequested
+
+    function widthFor(availableWidth) {
+        return FilePreview.drawerWidth(availableWidth, grip.pressed ? dragWidth : preferredWidth, FileBrowserMetrics.previewDrawerMinWidth, drawer.viewMinimum, FileBrowserMetrics.previewDrawerRatio);
+    }
 
     function snapshot(item) {
         return {
@@ -95,7 +104,12 @@ Item {
 
     function showFocus() {
         focusIndex = strip.findIndex(item => item.path === focusPath);
-        const entry = body.selection.count === 0 ? currentFolder() : body.entryAt(body.directory.indexOfPath(focusPath));
+        let entry = body.selection.count === 0 ? currentFolder() : body.entryAt(body.directory.indexOfPath(focusPath));
+        // A mount root's own entry is named after its mount folder.
+        if (entry && body.selection.count === 0 && mountName !== "")
+            entry = Object.assign({}, entry, {
+                "name": mountName
+            });
         resolved = entry ? [entry] : [];
         if (focusIndex >= 0)
             stripView.positionViewAtIndex(focusIndex, ListView.Contain);
@@ -122,7 +136,7 @@ Item {
         }
         const towardFiles = LayoutMirroring.enabled ? direction > 0 : direction < 0;
         const wanted = targetWidth + (towardFiles ? 1 : -1) * FileBrowserMetrics.previewKeyStep;
-        resized(FilePreview.drawerWidth(available, wanted, FileBrowserMetrics.previewDrawerMinWidth, FileBrowserMetrics.previewViewMinWidth, FileBrowserMetrics.previewDrawerRatio));
+        resized(FilePreview.drawerWidth(available, wanted, FileBrowserMetrics.previewDrawerMinWidth, drawer.viewMinimum, FileBrowserMetrics.previewDrawerRatio));
     }
 
     function handleKey(action, direction) {
@@ -162,12 +176,17 @@ Item {
 
     width: shown || reveal > 0 ? Math.round(targetWidth) : 0
     clip: true
+    onBodyChanged: resolveLater.restart()
+    onMountNameChanged: {
+        if (currentFolder())
+            showFocus();
+    }
 
     Behavior on reveal {
         enabled: FileBrowserMetrics.animationsEnabled && drawer.visible
         DAnim {
-            duration: Style.expressiveDurations.expressiveFastSpatial
-            easing.bezierCurve: Style.expressiveCurves.standard
+            duration: Style.expressiveDurations.expressiveSlowEffects
+            easing.bezierCurve: Style.expressiveCurves.expressiveSlowEffects
         }
     }
 
@@ -201,7 +220,8 @@ Item {
                 readsAllowed: FilePreview.readsAllowed(drawer.body.directory)
                 thumbnailsEnabled: drawer.body.directory.thumbnailsEnabled ?? true
                 chipColor: drawer.chipColor
-                closable: true
+                rowColor: drawer.rowColor
+                closable: drawer.closable
                 onCloseRequested: drawer.body.previewKeyRequested("toggle", 0)
                 caption: drawer.strip.length > 1 && drawer.focusIndex >= 0 ? I18n.tr("%1 of %2", "position of the previewed item among the selected items").arg(drawer.focusIndex + 1).arg(drawer.strip.length) : ""
             }
@@ -210,7 +230,7 @@ Item {
                 anchors.fill: parent
                 visible: content.active && drawer.resolved.length === 0
                 radius: FileBrowserMetrics.previewCardRadius
-                color: DesignSystem.material ? drawer.chipColor : DesignSystem.cardBg
+                color: DesignSystem.material ? Style.foregroundColor(drawer.chipColor, Style.isFloatingWindow(drawer)) : DesignSystem.cardBg
                 border.width: DesignSystem.material ? 0 : DesignSystem.borderWidth
                 border.color: DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor
             }
@@ -250,6 +270,12 @@ Item {
 
             TapHandler {
                 onTapped: {
+                    let focused = Window.activeFocusItem;
+                    const editing = focused instanceof TextInput || focused instanceof TextEdit;
+                    while (editing && focused && focused !== content)
+                        focused = focused.parent;
+                    if (editing && focused === content)
+                        return;
                     drawer.focusRequested();
                     drawer.body.focusBody();
                 }
@@ -268,7 +294,8 @@ Item {
             smallItemWidth: FileBrowserMetrics.previewStripSmallWidth
             itemRadius: Style.cornerRadiusM
             onContentXChanged: stripSettle.restart()
-            onCountChanged: {
+            // During onCountChanged the view is still at the first tile, and scrolling builds every tile in between.
+            onModelChanged: {
                 if (drawer.focusIndex >= 0)
                     positionViewAtIndex(drawer.focusIndex, ListView.Contain);
             }
@@ -371,6 +398,7 @@ Item {
 
     Connections {
         target: content.item ? drawer.body.directory : null
+        ignoreUnknownSignals: true
 
         function onPathReset() {
             resolveLater.restart();
@@ -433,7 +461,7 @@ Item {
             onReleased: {
                 if (!moved)
                     return;
-                drawer.resized(FilePreview.drawerWidth(drawer.available, drawer.dragWidth, FileBrowserMetrics.previewDrawerMinWidth, FileBrowserMetrics.previewViewMinWidth, FileBrowserMetrics.previewDrawerRatio));
+                drawer.resized(FilePreview.drawerWidth(drawer.available, drawer.dragWidth, FileBrowserMetrics.previewDrawerMinWidth, drawer.viewMinimum, FileBrowserMetrics.previewDrawerRatio));
             }
             onDoubleClicked: drawer.resized(0)
         }

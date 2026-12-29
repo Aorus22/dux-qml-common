@@ -19,9 +19,11 @@ StyledRect {
     }
 
     property alias text: textInput.text
+    readonly property alias displayText: textInput.displayText
     property alias cursorPosition: textInput.cursorPosition
     property string placeholderText: ""
     property string labelText: ""
+    property bool alwaysFloatLabel: false
     property bool outlined: false
     property bool isError: false
     property string supportingText: ""
@@ -43,8 +45,9 @@ StyledRect {
     readonly property bool imeShielded: echoMode === TextInput.Password && !passwordVisible && !textInput.readOnly
     readonly property bool inputFocused: textInput.activeFocus || imeSink.activeFocus
     readonly property bool composing: textInput.inputMethodComposing || imeSink.inputMethodComposing
+    readonly property string preeditText: imeShielded ? imeSink.preeditText : textInput.preeditText
     property bool usePopupTransparency: !Style.isFloatingWindow(root)
-    property color backgroundColor: DesignSystem.material ? (expressive ? Style.surfaceContainerHigh : Style.chipSurface) : DesignSystem.fieldBg
+    property color backgroundColor: DesignSystem.material ? Style.chipSurface : DesignSystem.fieldBg
     property color focusedBorderColor: expressive ? Style.focusRingColor : DesignSystem.focusedBorderColor
     property color normalBorderColor: DesignSystem.material ? (expressive ? Style.outlineMedium : outlined ? Style.outline : Style.outlineVariant) : (DesignSystem.paper ? DesignSystem.borderStrong : DesignSystem.borderColor)
     property color placeholderColor: Style.onSurfaceVariant
@@ -66,6 +69,7 @@ StyledRect {
     readonly property real morphSize: controlHeight - Style.spacingS * 2
     readonly property bool morphShown: expressive && morph
     readonly property int spatialDuration: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveFastSpatial
+    readonly property int settleDuration: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveDefaultSpatial
     readonly property int effectsDuration: Style.reduceMotion ? 0 : Style.expressiveDurations.expressiveEffects
 
     readonly property real accessorySize: Style.macTahoeActive ? 24 : (outlined ? Math.min(controlHeight, Style.fieldHeightLarge) : Style.buttonHeightXS)
@@ -83,7 +87,7 @@ StyledRect {
         let p = Style.spacingS + rightAccessoryWidth;
         if (showPasswordToggle)
             p += accessorySize + Style.spacingXS;
-        if (showClearButton && text.length > 0)
+        if (showClearButton && (text.length > 0 || composing))
             p += accessorySize + Style.spacingXS;
         return p;
     }
@@ -118,7 +122,13 @@ StyledRect {
         textInput.select(start, end);
     }
     function clear() {
+        if (composing)
+            Qt.inputMethod.reset();
         textInput.clear();
+    }
+    function commitInputMethod() {
+        if (composing)
+            Qt.inputMethod.commit();
     }
     function insertText(str) {
         textInput.insert(textInput.cursorPosition, str);
@@ -141,7 +151,7 @@ StyledRect {
     readonly property real labelBandHeight: Math.round(Style.fontSizeSmall * 1.4) + Style.spacingXS * 2
     // The Tahoe capsule is too low and too round to carry a label on its border
     readonly property bool stackedLabel: DesignSystem.tahoe && outlined && labelText !== ""
-    readonly property bool labelFloated: stackedLabel || root.inputFocused || text.length > 0 || root.composing
+    readonly property bool labelFloated: root.alwaysFloatLabel || stackedLabel || root.inputFocused || text.length > 0 || root.composing
     readonly property real labelProgress: Math.max(0, Math.min(1, labelMotion.value))
     readonly property real containerTop: stackedLabel ? Style.outlinedFieldLabelLineHeight + Style.spacingXS : outlined && labelText ? Style.outlinedFieldLabelLineHeight / 2 : 0
     readonly property string shownPlaceholderText: expressive && labelText ? labelText : placeholderText
@@ -195,14 +205,14 @@ StyledRect {
 
     SpringMotion {
         id: labelMotion
-        enabled: root.outlined && !Style.springMotionDisabled
-        stiffness: Style.springPreset("fastSpatial", Style.currentAnimationBaseDuration).stiffness
-        damping: Style.springPreset("fastSpatial", Style.currentAnimationBaseDuration).damping
+        enabled: root.outlined
+        stiffness: Style.springPreset("fastSpatial").stiffness
+        damping: Style.springPreset("fastSpatial").damping
     }
 
     SpringMotion {
         id: strokeMotion
-        enabled: root.outlined && root.enabled && !Style.springMotionDisabled
+        enabled: root.outlined && root.enabled
         stiffness: labelMotion.stiffness
         damping: labelMotion.damping
     }
@@ -227,9 +237,9 @@ StyledRect {
         }
         property SpringMotion progress: SpringMotion {
             value: 1
-            enabled: root.outlined && root.enabled && !Style.springMotionDisabled
-            stiffness: Style.springPreset("fastEffects", Style.currentAnimationBaseDuration).stiffness
-            damping: Style.springPreset("fastEffects", Style.currentAnimationBaseDuration).damping
+            enabled: root.outlined && root.enabled
+            stiffness: Style.springPreset("fastEffects").stiffness
+            damping: Style.springPreset("fastEffects").damping
         }
     }
 
@@ -276,7 +286,6 @@ StyledRect {
             border.width: errorOutline ? Style.outlineWidth : root.inputFocused ? root.focusedBorderWidth : root.borderWidth
 
             Behavior on border.color {
-                enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
                 DColorAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -284,7 +293,6 @@ StyledRect {
             }
 
             Behavior on border.width {
-                enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -361,7 +369,7 @@ StyledRect {
                         target: morphShape
                         property: "scale"
                         to: 1
-                        duration: root.spatialDuration
+                        duration: root.settleDuration
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
                     }
@@ -439,6 +447,7 @@ StyledRect {
             text: root.labelText
             font.pixelSize: root.outlined && !root.stackedLabel ? root.font.pixelSize : Style.fontSizeSmall
             scale: fieldLabel.textScale
+            renderType: root.outlined && resolvedRenderType === Text.NativeRendering ? Text.QtRendering : resolvedRenderType
             transformOrigin: I18n.isRtl ? Item.Right : Item.Left
             color: root.outlined ? root.labelColor : root.inputFocused ? Style.primary : Style.onSurfaceVariant
             wrapMode: Text.NoWrap
@@ -498,6 +507,7 @@ StyledRect {
         verticalAlignment: TextInput.AlignVCenter
         selectByMouse: true
         echoMode: root.passwordVisible && root.echoMode === TextInput.Password ? TextInput.Normal : root.echoMode
+        passwordCharacter: Style.passwordMaskCharacter
         clip: true
         activeFocusOnTab: root.enabled && !root.imeShielded
         cursorVisible: root.inputFocused
@@ -574,7 +584,7 @@ StyledRect {
         anchors.rightMargin: (root.outlined || root.expressive ? Style.spacingXS : Style.spacingS) + root.rightAccessoryWidth
         anchors.verticalCenter: textInput.verticalCenter
         spacing: root.outlined || root.expressive ? 0 : Style.spacingXS
-        visible: showPasswordToggle || (showClearButton && !readOnly && text.length > 0) || trailingContent !== null || showAcceptButton || (busy && expressive && !morph)
+        visible: showPasswordToggle || (showClearButton && !readOnly && (text.length > 0 || composing)) || trailingContent !== null || showAcceptButton || (busy && expressive && !morph)
 
         Loader {
             active: root.showPasswordToggle
@@ -594,7 +604,7 @@ StyledRect {
 
         Loader {
             active: root.showClearButton && !root.readOnly
-            visible: active && root.text.length > 0
+            visible: active && (root.text.length > 0 || root.composing)
             sourceComponent: DActionButton {
                 focusPolicy: Qt.TabFocus
                 objectName: "clearButton"
@@ -684,9 +694,9 @@ StyledRect {
 
     SpringMotion {
         id: placeholderMotion
-        enabled: root.outlined && !Style.springMotionDisabled
-        stiffness: Style.springPreset(root.placeholderVisible ? "slowEffects" : "fastEffects", Style.currentAnimationBaseDuration).stiffness
-        damping: Style.springPreset(root.placeholderVisible ? "slowEffects" : "fastEffects", Style.currentAnimationBaseDuration).damping
+        enabled: root.outlined
+        stiffness: Style.springPreset(root.placeholderVisible ? "slowEffects" : "fastEffects").stiffness
+        damping: Style.springPreset(root.placeholderVisible ? "slowEffects" : "fastEffects").damping
     }
 
     onPlaceholderVisibleChanged: placeholderMotion.retarget(placeholderVisible ? 1 : 0)
@@ -723,7 +733,6 @@ StyledRect {
     }
 
     Behavior on border.color {
-        enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
         DColorAnim {
             duration: Style.expressiveDurations.expressiveEffects
             easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -731,7 +740,6 @@ StyledRect {
     }
 
     Behavior on border.width {
-        enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
         DAnim {
             duration: Style.expressiveDurations.expressiveEffects
             easing.bezierCurve: Style.expressiveCurves.expressiveEffects

@@ -54,7 +54,7 @@ StyledButton {
 
     focusPolicy: Qt.NoFocus
     radius: contentRadius
-    color: selected ? (DesignSystem.material ? Style.selectedContainer : DesignSystem.selectedFill) : dropTarget ? Style.primaryContainer : "transparent"
+    color: selected ? (DesignSystem.material ? Style.selectedColor(Style.isFloatingWindow(surface)) : DesignSystem.selectedFill) : dropTarget ? Style.primaryContainer : "transparent"
     border.width: DesignSystem.paper && selected ? DesignSystem.borderWidth : 0
     border.color: DesignSystem.borderStrong
     Accessible.name: path.substring(path.lastIndexOf("/") + 1)

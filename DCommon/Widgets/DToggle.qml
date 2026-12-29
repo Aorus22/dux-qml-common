@@ -15,7 +15,7 @@ FocusScope {
     property color descriptionColor: Style.surfaceVariantText
     property bool hideText: false
     property string checkedIcon: "check"
-    property string uncheckedIcon: ""
+    property string uncheckedIcon: Style.switchStateIcons ? "close" : ""
     readonly property bool macTahoeActive: DesignSystem.tahoe
     readonly property bool adwaitaActive: DesignSystem.adwaita
     readonly property bool paperActive: DesignSystem.paper
@@ -43,7 +43,7 @@ FocusScope {
     readonly property int insetCircle: Style.switchThumbSelected
 
     width: showText ? parent.width : trackWidth
-    height: showText ? Math.max(trackHeight, textColumn.implicitHeight + Style.spacingM * 2) : trackHeight
+    height: showText ? Math.max(trackHeight, (labelLoader.item?.implicitHeight ?? 0) + Style.spacingM * 2) : trackHeight
     activeFocusOnTab: enabled
     readonly property Item focusTarget: input
     readonly property var focusTargets: [input]
@@ -70,11 +70,13 @@ FocusScope {
         toggled(!checked);
     }
 
+    // Only a toggle that shows its own label needs the row state layer and the text
     Loader {
-        id: rowLoader
+        id: labelLoader
         anchors.fill: parent
         active: toggle.showText
         sourceComponent: StyledRect {
+            implicitHeight: textColumn.implicitHeight
             radius: Style.cornerRadiusM
             color: "transparent"
 
@@ -84,42 +86,35 @@ FocusScope {
                 disabled: !toggle.enabled || toggle.toggling
                 stateColor: Style.primary
             }
-        }
-    }
 
-    Row {
-        anchors.left: parent.left
-        anchors.right: toggleTrack.left
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Style.spacingM
-        anchors.rightMargin: Style.spacingM
-        spacing: Style.spacingXS
-        visible: showText
+            Column {
+                id: textColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.spacingM
+                anchors.rightMargin: toggle.trackWidth + Style.spacingM * 2
+                spacing: Style.spacingXS
 
-        Column {
-            id: textColumn
-            width: parent.width
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.spacingXS
+                StyledText {
+                    text: toggle.text
+                    font.pixelSize: Style.fontSizeMedium
+                    font.weight: Style.fontWeightMedium
+                    color: toggle.enabled ? Style.surfaceText : Style.onSurface_38
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignLeft
+                }
 
-            StyledText {
-                text: toggle.text
-                font.pixelSize: Style.fontSizeMedium
-                font.weight: Style.fontWeightMedium
-                color: toggle.enabled ? Style.surfaceText : Style.onSurface_38
-                width: parent.width
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignLeft
-            }
-
-            StyledText {
-                text: toggle.description
-                font.pixelSize: Style.fontSizeSmall
-                color: toggle.enabled ? toggle.descriptionColor : Style.onSurface_38
-                wrapMode: Text.WordWrap
-                width: parent.width
-                visible: toggle.description.length > 0
-                horizontalAlignment: Text.AlignLeft
+                StyledText {
+                    text: toggle.description
+                    font.pixelSize: Style.fontSizeSmall
+                    color: toggle.enabled ? toggle.descriptionColor : Style.onSurface_38
+                    wrapMode: Text.WordWrap
+                    width: parent.width
+                    visible: toggle.description.length > 0
+                    horizontalAlignment: Text.AlignLeft
+                }
             }
         }
     }
@@ -155,7 +150,6 @@ FocusScope {
         opacity: toggle.toggling ? Style.pendingOpacity : 1
 
         Behavior on color {
-            enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
             DColorAnim {
                 duration: Style.expressiveDurations.expressiveEffects
                 easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -180,9 +174,8 @@ FocusScope {
 
         SpringMotion {
             id: thumbSpring
-            enabled: !Style.springMotionDisabled
-            stiffness: Style.springPreset("fast", Style.expressiveDurations.expressiveFastSpatial).stiffness
-            damping: Style.springPreset("fast", Style.expressiveDurations.expressiveFastSpatial).damping
+            stiffness: Style.springPreset("fastSpatial").stiffness
+            damping: Style.springPreset("fastSpatial").damping
             onRunningChanged: {
                 if (running || !toggle._settling)
                     return;
@@ -203,7 +196,6 @@ FocusScope {
 
         SpringMotion {
             id: sizeSpring
-            enabled: !Style.springMotionDisabled
             stiffness: thumbSpring.stiffness
             damping: thumbSpring.damping
         }
@@ -218,6 +210,8 @@ FocusScope {
             radius: Style.fullRadius(width, height)
             x: input.mirrored ? toggleTrack.width - centerX - width / 2 : centerX - width / 2
             anchors.verticalCenter: parent.verticalCenter
+            // Whole-pixel centering steps the thumb and its icon apart while the size springs
+            anchors.alignWhenCentered: false
 
             color: {
                 if (!toggle.enabled) {
@@ -234,6 +228,9 @@ FocusScope {
 
             DIcon {
                 anchors.centerIn: parent
+                anchors.alignWhenCentered: false
+                anchors.verticalCenterOffset: emCenterShift()
+                smoothTransform: true
                 name: toggle.thumbIcon
                 size: Style.iconSizeSmall
                 visible: name !== ""
@@ -245,7 +242,6 @@ FocusScope {
             }
 
             Behavior on color {
-                enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
                 DColorAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -263,7 +259,6 @@ FocusScope {
             opacity: (!toggle.enabled || toggle.macTahoeActive) ? 0 : (input.down ? Style.stateLayerPressed : (trackStateLayer.containsMouse ? Style.stateLayerHover : 0))
 
             Behavior on opacity {
-                enabled: Style.currentAnimationSpeed !== Style.AnimationSpeed.None
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects

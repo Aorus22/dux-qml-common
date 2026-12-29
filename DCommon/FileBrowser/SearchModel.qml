@@ -30,6 +30,7 @@ QtObject {
     property string servedBy: ""
     property string indexPhase: ""
     property int depthLimit: 0
+    property bool contentsAvailable: false
 
     readonly property string path: rootPath
     readonly property bool available: backend?.connected === true && typeof backend?.search === "function"
@@ -42,7 +43,7 @@ QtObject {
     property var _token: null
     property var _pending: []
     property var _rows: []
-    property var _byPath: new Map()
+    property var _byPath: ({})
     property int _seq: 0
 
     signal listed
@@ -147,7 +148,7 @@ QtObject {
     }
 
     function indexOfPath(target) {
-        const row = _byPath.get(target);
+        const row = _byPath[target];
         return row ? _position(row) : -1;
     }
 
@@ -192,7 +193,7 @@ QtObject {
         _thumbnails.reset();
         entries.clear();
         _rows = [];
-        _byPath = new Map();
+        _byPath = ({});
         _seq = 0;
         total = 0;
         truncated = false;
@@ -242,6 +243,8 @@ QtObject {
     function _insert(entry) {
         entry.seq = _seq++;
         entry.nameKey = NaturalSort.key(entry.name);
+        entry.line = entry.line ?? 0;
+        entry.snippet = entry.snippet ?? "";
         let low = 0;
         let high = _rows.length;
         while (low < high) {
@@ -252,7 +255,7 @@ QtObject {
                 high = mid;
         }
         _rows.splice(low, 0, entry);
-        _byPath.set(entry.path, entry);
+        _byPath[entry.path] = entry;
         entries.insert(low, entry);
     }
 
@@ -276,6 +279,7 @@ QtObject {
             return;
         switch (data.kind) {
         case "backend":
+            contentsAvailable = data.contents === true;
             servedBy = data.backend || "";
             indexPhase = data.phase || "";
             depthLimit = data.depthLimit || 0;
@@ -291,6 +295,8 @@ QtObject {
             truncated = data.truncated === true;
             partial = data.partial === true;
             unreadable = data.unreadable || 0;
+            error = data.error || "";
+            errorCode = data.code || "";
             searchId = "";
             _token = null;
             loading = false;

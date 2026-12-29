@@ -117,15 +117,15 @@ Singleton {
     readonly property real fontSizeCaption: m.fontSizeCaption
 
     // Motion
-    readonly property bool motionEnabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+    readonly property bool motionEnabled: !Style.reduceMotion
     readonly property int animShort: motionEnabled ? m.animShort : 0
     readonly property int animMedium: motionEnabled ? m.animMedium : 0
     readonly property int animPage: motionEnabled ? m.animPage : 0
     readonly property real pressScale: m.pressScale
     readonly property real popupEnterScale: m.popupEnterScale
     readonly property bool bounceEnabled: m.bounceEnabled
-    readonly property int standardEasing: tahoe ? Easing.OutCubic : (paper ? Easing.OutQuad : Style.standardEasing)
-    readonly property int emphasizedEasing: tahoe ? Easing.OutQuart : (paper ? Easing.OutCubic : Style.emphasizedEasing)
+    readonly property int standardEasing: tahoe ? Easing.OutCubic : (paper ? Easing.OutQuad : Easing.OutCubic)
+    readonly property int emphasizedEasing: tahoe ? Easing.OutQuart : (paper ? Easing.OutCubic : Easing.OutQuart)
     readonly property var standardCurve: DesignTokens.standardCurve(style)
     readonly property var emphasizedCurve: DesignTokens.emphasizedCurve(style)
 

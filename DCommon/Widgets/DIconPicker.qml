@@ -26,15 +26,16 @@ Rectangle {
     color: {
         if (DesignSystem.tahoe)
             return triggerArea.containsMouse ? DesignSystem.controlFillHover : DesignSystem.controlFill;
-        return triggerArea.containsMouse ? Style.surfaceHover : Style.chipSurface;
+        return triggerArea.containsMouse ? Style._blend(Style.chipSurface, Style.onSurface, Style.stateLayerHover) : Style.chipSurface;
     }
     border.color: iconPopup.visible ? Style.primary : DesignSystem.tahoe ? "transparent" : Style.outlineVariant
     border.width: Style.outlineWidth
 
     Behavior on color {
         ColorAnimation {
-            duration: Style.shortDuration
-            easing.type: Style.standardEasing
+            duration: Style.expressiveDurations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Style.expressiveCurves.expressiveFastEffects
         }
     }
 
@@ -116,7 +117,7 @@ Rectangle {
         width: root.height - inset * 2
         height: width
         radius: width / 2
-        color: root.currentIcon ? Style.primaryContainer : Style.surfaceContainerHighest
+        color: root.currentIcon ? Style.primaryContainer : Style.chipSurfaceNested
 
         DIcon {
             anchors.centerIn: parent
@@ -300,8 +301,9 @@ Rectangle {
 
                                             Behavior on color {
                                                 ColorAnimation {
-                                                    duration: Style.shortDuration
-                                                    easing.type: Style.standardEasing
+                                                    duration: Style.expressiveDurations.expressiveFastEffects
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: Style.expressiveCurves.expressiveFastEffects
                                                 }
                                             }
                                         }
